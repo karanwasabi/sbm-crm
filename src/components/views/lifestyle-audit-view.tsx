@@ -34,8 +34,10 @@ import {
 import { Field } from '@/components/ui/field';
 import { Pill } from '@/components/ui/pill';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import { SectionHead } from '@/components/ui/section-head';
 import { TextInput } from '@/components/ui/text-input';
 import { useToast } from '@/components/ui/toast';
+import { cn } from '@/lib/cn';
 import type {
   LifestyleAuditBooking,
   LifestyleAuditBookingsPage,
@@ -47,7 +49,17 @@ import type {
   LifestyleAuditTemplateField,
 } from '@/types/lifestyle-audit';
 
-type Tab = 'Schedule' | 'Bookings';
+const TABS = ['Bookings', 'Schedule', 'Settings'] as const;
+type Tab = (typeof TABS)[number];
+
+function toggleChipClass(on: boolean): string {
+  return cn(
+    'rounded-full border px-3 py-1 text-sm font-semibold transition-colors',
+    on
+      ? 'border-brand bg-brand text-white'
+      : 'border-slate-200 bg-white text-slate-600 hover:border-brand/30 hover:bg-brand/5'
+  );
+}
 
 const WEEKDAYS: { value: number; label: string }[] = [
   { value: 1, label: 'Mon' },
@@ -198,7 +210,7 @@ export function LifestyleAuditView({
   whatsappTemplates,
 }: Props) {
   const { toast } = useToast();
-  const [tab, setTab] = useState<Tab>('Schedule');
+  const [tab, setTab] = useState<Tab>('Bookings');
   const [pending, startTransition] = useTransition();
 
   const [weekdays, setWeekdays] = useState<number[]>(initialSchedule.settings.operatingWeekdays);
@@ -310,10 +322,10 @@ export function LifestyleAuditView({
         setTemplateIds(templateSelections(saved));
         setMinLeadHours(String(saved.minLeadHours));
         setHoldTtlMinutes(String(saved.holdTtlMinutes));
-        toast({ message: 'Communications saved.', variant: 'success' });
+        toast({ message: 'Settings saved.', variant: 'success' });
       } catch (error) {
         toast({
-          message: error instanceof Error ? error.message : 'Failed to save communications.',
+          message: error instanceof Error ? error.message : 'Failed to save settings.',
           variant: 'error',
         });
       }
@@ -464,150 +476,20 @@ export function LifestyleAuditView({
 
   return (
     <div className="flex flex-col gap-4">
-      <TabBar tabs={['Schedule', 'Bookings']} active={tab} onChange={(t) => setTab(t as Tab)} />
+      <TabBar tabs={[...TABS]} active={tab} onChange={(t) => setTab(t as Tab)} />
 
-      {tab === 'Schedule' ? (
+      {tab === 'Bookings' ? (
         <div className="flex flex-col gap-4">
           <Card>
-            <div className="text-sm font-semibold text-slate-800">Operating weekdays</div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {WEEKDAYS.map((day) => {
-                const on = weekdays.includes(day.value);
-                return (
-                  <button
-                    key={day.value}
-                    type="button"
-                    onClick={() => toggleWeekday(day.value)}
-                    className={`rounded-full border px-3 py-1 text-sm ${
-                      on ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-200 bg-white text-slate-500'
-                    }`}
-                  >
-                    {day.label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Price ₹{(initialSchedule.settings.pricePaise / 100).toFixed(0)} ·{' '}
-              {initialSchedule.settings.durationMinutes} min · {initialSchedule.settings.timezone}
-            </p>
-          </Card>
-
-          <Card>
-            <div className="text-sm font-semibold text-slate-800">Booking rules</div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <Field label="Minimum lead time (hours)">
-                <TextInput value={minLeadHours} onChange={setMinLeadHours} placeholder="12" />
-              </Field>
-              <Field label="Payment hold (minutes)">
-                <TextInput value={holdTtlMinutes} onChange={setHoldTtlMinutes} placeholder="15" />
-              </Field>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Slots starting sooner than the minimum lead time can&apos;t be booked or rescheduled into.
-            </p>
-          </Card>
-
-          <Card>
-            <div className="text-sm font-semibold text-slate-800">Communications</div>
-            <p className="mt-1 text-xs text-slate-500">
-              Email and WhatsApp templates for each step of the journey. Use booking tokens like {'{{booking.date}}'},{' '}
-              {'{{booking.time}}'}, {'{{booking.meet_link}}'}, {'{{coach.first_name}}'}.
-            </p>
-            <div className="mt-3 flex flex-col gap-4">
-              {JOURNEY_ROWS.map((row) => (
-                <div key={row.key} className="rounded-xl border border-slate-100 p-3">
-                  <div className="text-sm font-medium text-slate-800">{row.label}</div>
-                  <p className="mb-3 text-xs text-slate-500">{row.description}</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Email template">
-                      <SearchableSelect
-                        value={templateIds[row.emailField]}
-                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.emailField]: value }))}
-                        options={emailTemplateOptions}
-                      />
-                    </Field>
-                    <Field label="WhatsApp template">
-                      <SearchableSelect
-                        value={templateIds[row.whatsappField]}
-                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.whatsappField]: value }))}
-                        options={whatsappTemplateOptions}
-                      />
-                    </Field>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Button
-                type="button"
-                variant="light"
-                onClick={saveCommunications}
-                loading={pending}
-                loadingLabel="Saving…"
-              >
-                Save communications
-              </Button>
-            </div>
-          </Card>
-
-          <Card>
-            <div className="flex items-center justify-between gap-3">
-              <div className="text-sm font-semibold text-slate-800">Weekly times</div>
-              <Button type="button" variant="light" onClick={addSlot}>
-                Add time
-              </Button>
-            </div>
-
-            <div className="mt-3 flex flex-col gap-4">
-              {slots.map((slot, index) => (
-                <div key={`${slot.localTime}-${index}`} className="rounded-xl border border-slate-100 p-3">
-                  <div className="mb-3 flex flex-wrap items-end gap-3">
-                    <Field label="Time (IST)">
-                      <TextInput
-                        value={slot.localTime}
-                        onChange={(value) => updateSlot(index, { localTime: value })}
-                        placeholder="09:30"
-                      />
-                    </Field>
-                    <Button type="button" variant="ghost" onClick={() => removeSlot(index)}>
-                      Remove
-                    </Button>
-                  </div>
-                  <div className="mb-2 text-xs font-medium text-slate-500">Coaches</div>
-                  <div className="flex flex-wrap gap-2">
-                    {coaches.map((coach) => {
-                      const selected = slot.coachUserIds.includes(coach.userId);
-                      return (
-                        <button
-                          key={coach.userId}
-                          type="button"
-                          onClick={() => toggleCoachOnSlot(index, coach.userId)}
-                          className={`rounded-full border px-2.5 py-1 text-xs ${
-                            selected
-                              ? 'border-slate-800 bg-slate-800 text-white'
-                              : 'border-slate-200 bg-white text-slate-500'
-                          }`}
-                        >
-                          {coach.firstName || coach.email.split('@')[0]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <Button type="button" onClick={saveSchedule} loading={pending} loadingLabel="Saving…">
-                Save schedule
-              </Button>
-            </div>
-          </Card>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <Card>
+            <SectionHead
+              title="Bookings"
+              subtitle="Filter confirmed, holds, and outcomes. Mark attendance from here when covering a coach."
+              right={
+                <Button type="button" variant="light" onClick={() => refreshBookings()} disabled={pending}>
+                  Refresh
+                </Button>
+              }
+            />
             <div className="flex flex-wrap items-end gap-3">
               <Field label="Status">
                 <SearchableSelect
@@ -630,9 +512,6 @@ export function LifestyleAuditView({
                   options={[{ value: '', label: 'All coaches' }, ...coachOptions]}
                 />
               </Field>
-              <Button type="button" variant="light" onClick={() => refreshBookings()} disabled={pending}>
-                Refresh
-              </Button>
             </div>
           </Card>
 
@@ -657,7 +536,7 @@ export function LifestyleAuditView({
                   bookingsPage.bookings.map((b) => (
                     <DataTableRow key={b.id}>
                       <DataTableCell>
-                        <div className="font-medium">{b.slotDate}</div>
+                        <div className="font-medium text-slate-800">{b.slotDate}</div>
                         <div className="text-xs text-slate-500">{b.localTime} IST</div>
                       </DataTableCell>
                       <DataTableCell>
@@ -669,7 +548,7 @@ export function LifestyleAuditView({
                             {b.fullName}
                           </Link>
                         ) : (
-                          <span className="font-medium">{b.fullName}</span>
+                          <span className="font-medium text-slate-800">{b.fullName}</span>
                         )}
                         <div className="text-xs text-slate-500">{b.email}</div>
                         <div className="text-xs text-slate-500">{b.whatsapp}</div>
@@ -686,7 +565,7 @@ export function LifestyleAuditView({
                         </div>
                       </DataTableCell>
                       <DataTableCell>
-                        <div className="text-sm">{bookingCoachName(b)}</div>
+                        <div className="text-sm text-slate-700">{bookingCoachName(b)}</div>
                         {b.calendarConflict ? (
                           <div className="mt-1">
                             <Pill tone="warn">Calendar conflict</Pill>
@@ -699,7 +578,7 @@ export function LifestyleAuditView({
                             href={b.googleMeetLink}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-sm font-medium text-brand no-underline hover:underline"
+                            className="text-sm font-semibold text-brand no-underline hover:underline"
                           >
                             Join
                           </a>
@@ -715,11 +594,13 @@ export function LifestyleAuditView({
                         )}
                       </DataTableCell>
                       <DataTableCell>
-                        <div className="text-xs text-slate-500">₹{(b.amountPaise / 100).toFixed(0)}</div>
-                        <div className="text-xs break-all">{b.razorpayPaymentId || b.razorpayOrderId || '—'}</div>
+                        <div className="text-xs font-medium text-slate-700">₹{(b.amountPaise / 100).toFixed(0)}</div>
+                        <div className="text-xs break-all text-slate-500">
+                          {b.razorpayPaymentId || b.razorpayOrderId || '—'}
+                        </div>
                       </DataTableCell>
                       <DataTableCell>
-                        <div className="flex flex-col items-start gap-1">
+                        <div className="flex flex-col items-start gap-0.5">
                           {(b.status === 'hold' || b.status === 'confirmed') && (
                             <Button type="button" variant="ghost" disabled={pending} onClick={() => openReassign(b)}>
                               Change coach
@@ -774,12 +655,160 @@ export function LifestyleAuditView({
                 )}
               </DataTableBody>
             </DataTable>
-            <div className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
+            <div className="border-t border-slate-100 px-4 py-2.5 text-xs font-medium text-slate-500">
               Showing {bookingsPage.bookings.length} of {bookingsPage.total}
             </div>
           </Card>
         </div>
-      )}
+      ) : null}
+
+      {tab === 'Schedule' ? (
+        <div className="flex flex-col gap-4">
+          <Card>
+            <SectionHead
+              title="Operating weekdays"
+              subtitle={`₹${(initialSchedule.settings.pricePaise / 100).toFixed(0)} · ${initialSchedule.settings.durationMinutes} min · ${initialSchedule.settings.timezone}`}
+            />
+            <div className="flex flex-wrap gap-2">
+              {WEEKDAYS.map((day) => (
+                <button
+                  key={day.value}
+                  type="button"
+                  onClick={() => toggleWeekday(day.value)}
+                  className={toggleChipClass(weekdays.includes(day.value))}
+                >
+                  {day.label}
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <Card>
+            <SectionHead
+              title="Weekly times"
+              subtitle="Each slot needs at least one coach. Times are in the schedule timezone."
+              right={
+                <Button type="button" variant="light" onClick={addSlot}>
+                  Add time
+                </Button>
+              }
+            />
+
+            <div className="flex flex-col gap-3">
+              {slots.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center text-sm text-slate-500">
+                  No times yet. Add the first weekly slot.
+                </p>
+              ) : (
+                slots.map((slot, index) => (
+                  <div
+                    key={`${slot.localTime}-${index}`}
+                    className="rounded-2xl border border-slate-100 bg-slate-50/40 p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-end gap-3">
+                      <Field label="Time">
+                        <TextInput
+                          value={slot.localTime}
+                          onChange={(value) => updateSlot(index, { localTime: value })}
+                          placeholder="09:30"
+                        />
+                      </Field>
+                      <Button type="button" variant="ghost" onClick={() => removeSlot(index)}>
+                        Remove
+                      </Button>
+                    </div>
+                    <div className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Coaches</div>
+                    <div className="flex flex-wrap gap-2">
+                      {coaches.map((coach) => {
+                        const selected = slot.coachUserIds.includes(coach.userId);
+                        return (
+                          <button
+                            key={coach.userId}
+                            type="button"
+                            onClick={() => toggleCoachOnSlot(index, coach.userId)}
+                            className={cn(toggleChipClass(selected), 'px-2.5 py-1 text-xs')}
+                          >
+                            {coach.firstName || coach.email.split('@')[0]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
+              <Button type="button" onClick={saveSchedule} loading={pending} loadingLabel="Saving…">
+                Save schedule
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
+      {tab === 'Settings' ? (
+        <div className="flex flex-col gap-4">
+          <Card>
+            <SectionHead
+              title="Booking rules"
+              subtitle="Controls how far ahead guests must book and how long unpaid holds last."
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Minimum lead time (hours)">
+                <TextInput value={minLeadHours} onChange={setMinLeadHours} placeholder="16" />
+              </Field>
+              <Field label="Payment hold (minutes)">
+                <TextInput value={holdTtlMinutes} onChange={setHoldTtlMinutes} placeholder="120" />
+              </Field>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Slots starting sooner than the minimum lead can&apos;t be booked or rescheduled into. Hold time should
+              stay ahead of the abandon email (~1 hour) so guests still have time to pay.
+            </p>
+          </Card>
+
+          <Card>
+            <SectionHead
+              title="Communications"
+              subtitle="Email and WhatsApp templates for each journey step. Leave a channel blank to skip it."
+            />
+            <p className="mb-4 text-xs text-slate-500">
+              Useful tokens: {'{{booking.date}}'}, {'{{booking.time}}'}, {'{{booking.meet_link}}'},{' '}
+              {'{{booking.reschedule_url}}'}, {'{{booking.resume_path}}'}, {'{{coach.first_name}}'}.
+            </p>
+            <div className="flex flex-col gap-3">
+              {JOURNEY_ROWS.map((row) => (
+                <div key={row.key} className="rounded-2xl border border-slate-100 bg-slate-50/40 p-4">
+                  <div className="text-sm font-semibold text-slate-800">{row.label}</div>
+                  <p className="mt-0.5 mb-3 text-xs text-slate-500">{row.description}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Email template">
+                      <SearchableSelect
+                        value={templateIds[row.emailField]}
+                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.emailField]: value }))}
+                        options={emailTemplateOptions}
+                      />
+                    </Field>
+                    <Field label="WhatsApp template">
+                      <SearchableSelect
+                        value={templateIds[row.whatsappField]}
+                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.whatsappField]: value }))}
+                        options={whatsappTemplateOptions}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end border-t border-slate-100 pt-4">
+              <Button type="button" onClick={saveCommunications} loading={pending} loadingLabel="Saving…">
+                Save settings
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
 
       <Dialog
         open={Boolean(reassignBooking)}

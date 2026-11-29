@@ -117,7 +117,7 @@ export const CRM_PAGES: Record<string, CrmPageMeta> = {
   '/events': { title: 'Events', subtitle: 'Public sign-up events, slots & registrations' },
   '/lifestyle-audit': {
     title: 'Lifestyle Audit',
-    subtitle: 'Call schedule, coach pool & paid bookings',
+    subtitle: 'Bookings, weekly schedule & journey messages',
   },
   '/resources': { title: 'Resource Manager', subtitle: 'Library content & cohort assignments' },
   '/partners': {
