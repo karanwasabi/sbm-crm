@@ -200,6 +200,8 @@ type Props = {
   initialBookings: LifestyleAuditBookingsPage;
   emailTemplates: TemplateOption[];
   whatsappTemplates: TemplateOption[];
+  /** Min lead / hold TTL — superadmin only. Communications stay available to admins. */
+  canEditBookingRules?: boolean;
 };
 
 export function LifestyleAuditView({
@@ -208,6 +210,7 @@ export function LifestyleAuditView({
   initialBookings,
   emailTemplates,
   whatsappTemplates,
+  canEditBookingRules = false,
 }: Props) {
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>('Bookings');
@@ -301,23 +304,24 @@ export function LifestyleAuditView({
   );
 
   const saveCommunications = () => {
-    const lead = Number(minLeadHours);
-    const hold = Number(holdTtlMinutes);
-    if (!Number.isFinite(lead) || lead < 0) {
-      toast({ message: 'Minimum lead hours must be 0 or more.', variant: 'error' });
-      return;
+    const patch: Record<string, string | number | null> = {};
+    if (canEditBookingRules) {
+      const lead = Number(minLeadHours);
+      const hold = Number(holdTtlMinutes);
+      if (!Number.isFinite(lead) || lead < 0) {
+        toast({ message: 'Minimum lead hours must be 0 or more.', variant: 'error' });
+        return;
+      }
+      if (!Number.isFinite(hold) || hold <= 0) {
+        toast({ message: 'Hold time must be greater than 0 minutes.', variant: 'error' });
+        return;
+      }
+      patch.minLeadHours = lead;
+      patch.holdTtlMinutes = Math.round(hold);
     }
-    if (!Number.isFinite(hold) || hold <= 0) {
-      toast({ message: 'Hold time must be greater than 0 minutes.', variant: 'error' });
-      return;
-    }
+    for (const [field, value] of Object.entries(templateIds)) patch[field] = value || null;
     startTransition(async () => {
       try {
-        const patch: Record<string, string | number | null> = {
-          minLeadHours: lead,
-          holdTtlMinutes: Math.round(hold),
-        };
-        for (const [field, value] of Object.entries(templateIds)) patch[field] = value || null;
         const saved = await saveLifestyleAuditSettingsAction(patch);
         setTemplateIds(templateSelections(saved));
         setMinLeadHours(String(saved.minLeadHours));
@@ -749,24 +753,26 @@ export function LifestyleAuditView({
 
       {tab === 'Settings' ? (
         <div className="flex flex-col gap-4">
-          <Card>
-            <SectionHead
-              title="Booking rules"
-              subtitle="Controls how far ahead guests must book and how long unpaid holds last."
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Minimum lead time (hours)">
-                <TextInput value={minLeadHours} onChange={setMinLeadHours} placeholder="16" />
-              </Field>
-              <Field label="Payment hold (minutes)">
-                <TextInput value={holdTtlMinutes} onChange={setHoldTtlMinutes} placeholder="120" />
-              </Field>
-            </div>
-            <p className="mt-3 text-xs text-slate-500">
-              Slots starting sooner than the minimum lead can&apos;t be booked or rescheduled into. Hold time should
-              stay ahead of the abandon email (~1 hour) so guests still have time to pay.
-            </p>
-          </Card>
+          {canEditBookingRules ? (
+            <Card>
+              <SectionHead
+                title="Booking rules"
+                subtitle="Controls how far ahead guests must book and how long unpaid holds last."
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Minimum lead time (hours)">
+                  <TextInput value={minLeadHours} onChange={setMinLeadHours} placeholder="16" />
+                </Field>
+                <Field label="Payment hold (minutes)">
+                  <TextInput value={holdTtlMinutes} onChange={setHoldTtlMinutes} placeholder="120" />
+                </Field>
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Slots starting sooner than the minimum lead can&apos;t be booked or rescheduled into. Hold time should
+                stay ahead of the abandon email (~1 hour) so guests still have time to pay.
+              </p>
+            </Card>
+          ) : null}
 
           <Card>
             <SectionHead

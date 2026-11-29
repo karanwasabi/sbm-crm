@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { CrmPageLayout } from '@/components/layout/crm/crm-page-layout';
 import { LifestyleAuditView } from '@/components/views/lifestyle-audit-view';
-import { isCRMAdmin } from '@/lib/access';
+import { isCRMAdmin, isSuperadmin } from '@/lib/access';
 import {
   getLifestyleAuditSchedule,
   getMyAccess,
@@ -16,6 +16,7 @@ export default async function LifestyleAuditPage() {
   if (!isCRMAdmin(access.roles)) {
     redirect('/unauthorized');
   }
+  const canEditBookingRules = isSuperadmin(access.roles);
 
   const [schedule, coaches, bookings, emailTemplates, whatsappTemplates] = await Promise.all([
     getLifestyleAuditSchedule().catch(() => ({
@@ -63,6 +64,7 @@ export default async function LifestyleAuditPage() {
           name: t.name,
           status: String(t.status),
         }))}
+        canEditBookingRules={canEditBookingRules}
       />
     </CrmPageLayout>
   );
