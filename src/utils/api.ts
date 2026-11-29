@@ -7494,7 +7494,8 @@ export async function patchLifestyleAuditSettings(
   for (const [key, snake] of Object.entries(LIFESTYLE_AUDIT_TEMPLATE_FIELDS)) {
     const value = input[key as keyof typeof LIFESTYLE_AUDIT_TEMPLATE_FIELDS];
     if (value !== undefined) {
-      body[`set_${snake}`] = true;
+      // Backend flags are set_<field>_template (no trailing _id).
+      body[`set_${snake.replace(/_id$/, '')}`] = true;
       body[snake] = value;
     }
   }

@@ -95,8 +95,16 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
   { token: '{{booking.meet_link}}', label: 'LA Google Meet link' },
   { token: '{{booking.amount}}', label: 'LA booking amount' },
   { token: '{{booking.reschedule_deadline}}', label: 'LA reschedule deadline label' },
-  { token: '{{booking.reschedule_url}}', label: 'LA reschedule URL' },
-  { token: '{{booking.resume_url}}', label: 'LA resume unpaid booking URL' },
+  { token: '{{booking.reschedule_url}}', label: 'LA reschedule URL (full)' },
+  { token: '{{booking.resume_url}}', label: 'LA resume unpaid booking URL (full)' },
+  {
+    token: '{{booking.reschedule_path}}',
+    label: 'LA reschedule path suffix for WhatsApp URL buttons (reschedule?token=…)',
+  },
+  {
+    token: '{{booking.resume_path}}',
+    label: 'LA resume path suffix for WhatsApp URL buttons (resume?token=…)',
+  },
   { token: '{{links.portal}}', label: 'Portal link' },
   { token: '{{links.website}}', label: 'Website link' },
   { token: '{{links.unsubscribe}}', label: 'Unsubscribe link', classifications: ['marketing'] },

@@ -53,6 +53,8 @@ export const EMAIL_PREVIEW_SAMPLE_VARS: Record<string, string> = {
   '{{booking.reschedule_deadline}}': '4 Dec 2026, 10:30 AM IST',
   '{{booking.reschedule_url}}': 'https://call.slowburnmethod.in/reschedule?token=preview',
   '{{booking.resume_url}}': 'https://call.slowburnmethod.in/resume?token=preview',
+  '{{booking.reschedule_path}}': 'reschedule?token=preview',
+  '{{booking.resume_path}}': 'resume?token=preview',
   '{{links.portal}}': 'https://portal.slowburnmethod.in',
   '{{links.website}}': 'https://slowburnmethod.in',
   '{{links.unsubscribe}}': 'https://portal.slowburnmethod.in/unsubscribe?token=preview',

@@ -35,7 +35,9 @@ export type WhatsAppLeadField =
   | 'booking_amount'
   | 'booking_reschedule_deadline'
   | 'booking_reschedule_url'
-  | 'booking_resume_url';
+  | 'booking_resume_url'
+  | 'booking_reschedule_path'
+  | 'booking_resume_path';
 
 export type WhatsAppTemplateVariable = {
   name: string;
@@ -176,14 +178,26 @@ export const WHATSAPP_VARIABLE_CATALOG: {
   {
     field: 'booking_reschedule_url',
     token: '{{booking_reschedule_url}}',
-    label: 'LA — reschedule URL',
+    label: 'LA — reschedule URL (full)',
     insertLabel: 'Reschedule URL',
   },
   {
     field: 'booking_resume_url',
     token: '{{booking_resume_url}}',
-    label: 'LA — resume URL',
+    label: 'LA — resume URL (full)',
     insertLabel: 'Resume URL',
+  },
+  {
+    field: 'booking_reschedule_path',
+    token: '{{booking_reschedule_path}}',
+    label: 'LA — reschedule path for Meta URL button (host fixed)',
+    insertLabel: 'Reschedule path',
+  },
+  {
+    field: 'booking_resume_path',
+    token: '{{booking_resume_path}}',
+    label: 'LA — resume path for Meta URL button (host fixed)',
+    insertLabel: 'Resume path',
   },
 ];
 
@@ -258,6 +272,8 @@ export function defaultVariableExample(variableName: string, leadField: WhatsApp
   if (leadField === 'booking_reschedule_deadline') return '4 Dec 2026, 10:30 AM IST';
   if (leadField === 'booking_reschedule_url') return 'https://call.slowburnmethod.in/reschedule?token=preview';
   if (leadField === 'booking_resume_url') return 'https://call.slowburnmethod.in/resume?token=preview';
+  if (leadField === 'booking_reschedule_path') return 'reschedule?token=preview';
+  if (leadField === 'booking_resume_path') return 'resume?token=preview';
   if (leadField === 'coach_first_name') return 'Arul';
   if (leadField === 'coach_last_name') return 'Coach';
   if (leadField === 'coach_full_name') return 'Arul Coach';
