@@ -24,7 +24,18 @@ export type WhatsAppLeadField =
   | 'coach_last_name'
   | 'coach_full_name'
   | 'coach_email'
-  | 'coach_whatsapp';
+  | 'coach_whatsapp'
+  | 'booking_date'
+  | 'booking_time'
+  | 'booking_starts_at'
+  | 'booking_ends_at'
+  | 'booking_timezone'
+  | 'booking_duration_minutes'
+  | 'booking_meet_link'
+  | 'booking_amount'
+  | 'booking_reschedule_deadline'
+  | 'booking_reschedule_url'
+  | 'booking_resume_url';
 
 export type WhatsAppTemplateVariable = {
   name: string;
@@ -123,6 +134,57 @@ export const WHATSAPP_VARIABLE_CATALOG: {
     label: 'Coach — WhatsApp',
     insertLabel: 'Coach WhatsApp',
   },
+  { field: 'booking_date', token: '{{booking_date}}', label: 'LA — booking date', insertLabel: 'Booking date' },
+  { field: 'booking_time', token: '{{booking_time}}', label: 'LA — booking time', insertLabel: 'Booking time' },
+  {
+    field: 'booking_starts_at',
+    token: '{{booking_starts_at}}',
+    label: 'LA — starts at',
+    insertLabel: 'Booking starts at',
+  },
+  {
+    field: 'booking_ends_at',
+    token: '{{booking_ends_at}}',
+    label: 'LA — ends at',
+    insertLabel: 'Booking ends at',
+  },
+  {
+    field: 'booking_timezone',
+    token: '{{booking_timezone}}',
+    label: 'LA — timezone',
+    insertLabel: 'Booking timezone',
+  },
+  {
+    field: 'booking_duration_minutes',
+    token: '{{booking_duration_minutes}}',
+    label: 'LA — duration minutes',
+    insertLabel: 'Booking duration',
+  },
+  {
+    field: 'booking_meet_link',
+    token: '{{booking_meet_link}}',
+    label: 'LA — Meet link',
+    insertLabel: 'Meet link',
+  },
+  { field: 'booking_amount', token: '{{booking_amount}}', label: 'LA — amount', insertLabel: 'Booking amount' },
+  {
+    field: 'booking_reschedule_deadline',
+    token: '{{booking_reschedule_deadline}}',
+    label: 'LA — reschedule deadline',
+    insertLabel: 'Reschedule deadline',
+  },
+  {
+    field: 'booking_reschedule_url',
+    token: '{{booking_reschedule_url}}',
+    label: 'LA — reschedule URL',
+    insertLabel: 'Reschedule URL',
+  },
+  {
+    field: 'booking_resume_url',
+    token: '{{booking_resume_url}}',
+    label: 'LA — resume URL',
+    insertLabel: 'Resume URL',
+  },
 ];
 
 export const WHATSAPP_LEAD_FIELD_OPTIONS: { value: WhatsAppLeadField; label: string }[] = [
@@ -185,8 +247,24 @@ export function defaultVariableExample(variableName: string, leadField: WhatsApp
   if (leadField === 'stars_value') return '₹240';
   if (leadField === 'portal') return 'https://portal.slowburnmethod.in';
   if (leadField === 'website') return 'https://slowburnmethod.in';
+  if (leadField === 'booking_date') return '2026-12-05';
+  if (leadField === 'booking_time') return '10:30';
+  if (leadField === 'booking_starts_at') return '2026-12-05T10:30:00+05:30';
+  if (leadField === 'booking_ends_at') return '2026-12-05T11:10:00+05:30';
+  if (leadField === 'booking_timezone') return 'Asia/Kolkata';
+  if (leadField === 'booking_duration_minutes') return '40';
+  if (leadField === 'booking_meet_link') return 'https://meet.google.com/abc-defg-hij';
+  if (leadField === 'booking_amount') return '₹750';
+  if (leadField === 'booking_reschedule_deadline') return '4 Dec 2026, 10:30 AM IST';
+  if (leadField === 'booking_reschedule_url') return 'https://call.slowburnmethod.in/reschedule?token=preview';
+  if (leadField === 'booking_resume_url') return 'https://call.slowburnmethod.in/resume?token=preview';
+  if (leadField === 'coach_first_name') return 'Arul';
+  if (leadField === 'coach_last_name') return 'Coach';
+  if (leadField === 'coach_full_name') return 'Arul Coach';
+  if (leadField === 'coach_email') return 'arul@slowburnmethod.in';
+  if (leadField === 'coach_whatsapp') return '+919999999999';
   if (variableName.toLowerCase().includes('link') || variableName.toLowerCase().includes('url')) {
-    return 'https://slowburnmethod.in';
+    return 'https://call.slowburnmethod.in';
   }
   return variableName.charAt(0).toUpperCase() + variableName.slice(1);
 }

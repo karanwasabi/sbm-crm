@@ -7,8 +7,9 @@ import {
   loadLifestyleAuditBookingsAction,
   loadLifestyleAuditReassignOptionsAction,
   reassignLifestyleAuditBookingAction,
-  saveLifestyleAuditConfirmationTemplatesAction,
   saveLifestyleAuditScheduleAction,
+  saveLifestyleAuditSettingsAction,
+  setLifestyleAuditBookingOutcomeAction,
   syncLifestyleAuditBookingCalendarAction,
 } from '@/app/(crm)/lifestyle-audit/actions';
 import { TabBar } from '@/components/crm/tab-bar';
@@ -42,6 +43,8 @@ import type {
   LifestyleAuditReassignOption,
   LifestyleAuditSchedule,
   LifestyleAuditScheduleSlot,
+  LifestyleAuditSettings,
+  LifestyleAuditTemplateField,
 } from '@/types/lifestyle-audit';
 
 type Tab = 'Schedule' | 'Bookings';
@@ -117,6 +120,66 @@ function reassignOptionLabel(c: LifestyleAuditReassignOption): string {
   return c.available ? base : `${base} (busy)`;
 }
 
+type JourneyRow = {
+  key: string;
+  label: string;
+  description: string;
+  emailField: LifestyleAuditTemplateField;
+  whatsappField: LifestyleAuditTemplateField;
+};
+
+const JOURNEY_ROWS: JourneyRow[] = [
+  {
+    key: 'confirmation',
+    label: 'Booking confirmation',
+    description: 'Sent once after payment confirms (after calendar sync when enabled).',
+    emailField: 'confirmationEmailTemplateId',
+    whatsappField: 'confirmationWhatsappTemplateId',
+  },
+  {
+    key: 'abandon',
+    label: 'Abandoned checkout',
+    description: 'Sent when a hold expires without payment, with a link to resume booking.',
+    emailField: 'abandonEmailTemplateId',
+    whatsappField: 'abandonWhatsappTemplateId',
+  },
+  {
+    key: 'reschedule_confirmation',
+    label: 'Reschedule confirmation',
+    description: 'Sent after the lead moves their audit to a new slot.',
+    emailField: 'rescheduleConfirmationEmailTemplateId',
+    whatsappField: 'rescheduleConfirmationWhatsappTemplateId',
+  },
+  {
+    key: 'advance_reminder',
+    label: 'Advance reminder',
+    description: 'Sent ahead of the scheduled audit.',
+    emailField: 'advanceReminderEmailTemplateId',
+    whatsappField: 'advanceReminderWhatsappTemplateId',
+  },
+  {
+    key: 'missed_call',
+    label: 'Missed call',
+    description: 'Sent after a no-show, with a link to reschedule.',
+    emailField: 'missedCallEmailTemplateId',
+    whatsappField: 'missedCallWhatsappTemplateId',
+  },
+];
+
+function templateSelections(settings: LifestyleAuditSettings): Record<LifestyleAuditTemplateField, string> {
+  const out = {} as Record<LifestyleAuditTemplateField, string>;
+  for (const row of JOURNEY_ROWS) {
+    out[row.emailField] = settings[row.emailField] ?? '';
+    out[row.whatsappField] = settings[row.whatsappField] ?? '';
+  }
+  return out;
+}
+
+function isPastStart(b: LifestyleAuditBooking): boolean {
+  const t = Date.parse(b.startsAt);
+  return Number.isFinite(t) && t <= Date.now();
+}
+
 type TemplateOption = { id: string; name: string; status: string };
 
 type Props = {
@@ -140,10 +203,9 @@ export function LifestyleAuditView({
 
   const [weekdays, setWeekdays] = useState<number[]>(initialSchedule.settings.operatingWeekdays);
   const [slots, setSlots] = useState<LifestyleAuditScheduleSlot[]>(initialSchedule.slots);
-  const [emailTemplateId, setEmailTemplateId] = useState(initialSchedule.settings.confirmationEmailTemplateId ?? '');
-  const [whatsappTemplateId, setWhatsappTemplateId] = useState(
-    initialSchedule.settings.confirmationWhatsappTemplateId ?? ''
-  );
+  const [templateIds, setTemplateIds] = useState(() => templateSelections(initialSchedule.settings));
+  const [minLeadHours, setMinLeadHours] = useState(String(initialSchedule.settings.minLeadHours));
+  const [holdTtlMinutes, setHoldTtlMinutes] = useState(String(initialSchedule.settings.holdTtlMinutes));
 
   const [bookingsPage, setBookingsPage] = useState(initialBookings);
   const [statusFilter, setStatusFilter] = useState('');
@@ -226,19 +288,47 @@ export function LifestyleAuditView({
     [whatsappTemplates]
   );
 
-  const saveConfirmationTemplates = () => {
+  const saveCommunications = () => {
+    const lead = Number(minLeadHours);
+    const hold = Number(holdTtlMinutes);
+    if (!Number.isFinite(lead) || lead < 0) {
+      toast({ message: 'Minimum lead hours must be 0 or more.', variant: 'error' });
+      return;
+    }
+    if (!Number.isFinite(hold) || hold <= 0) {
+      toast({ message: 'Hold time must be greater than 0 minutes.', variant: 'error' });
+      return;
+    }
     startTransition(async () => {
       try {
-        const saved = await saveLifestyleAuditConfirmationTemplatesAction({
-          confirmationEmailTemplateId: emailTemplateId || null,
-          confirmationWhatsappTemplateId: whatsappTemplateId || null,
-        });
-        setEmailTemplateId(saved.confirmationEmailTemplateId ?? '');
-        setWhatsappTemplateId(saved.confirmationWhatsappTemplateId ?? '');
-        toast({ message: 'Confirmation templates saved.', variant: 'success' });
+        const patch: Record<string, string | number | null> = {
+          minLeadHours: lead,
+          holdTtlMinutes: Math.round(hold),
+        };
+        for (const [field, value] of Object.entries(templateIds)) patch[field] = value || null;
+        const saved = await saveLifestyleAuditSettingsAction(patch);
+        setTemplateIds(templateSelections(saved));
+        setMinLeadHours(String(saved.minLeadHours));
+        setHoldTtlMinutes(String(saved.holdTtlMinutes));
+        toast({ message: 'Communications saved.', variant: 'success' });
       } catch (error) {
         toast({
-          message: error instanceof Error ? error.message : 'Failed to save templates.',
+          message: error instanceof Error ? error.message : 'Failed to save communications.',
+          variant: 'error',
+        });
+      }
+    });
+  };
+
+  const markOutcome = (id: string, outcome: 'attended' | 'no_show') => {
+    startTransition(async () => {
+      try {
+        await setLifestyleAuditBookingOutcomeAction(id, outcome);
+        toast({ message: outcome === 'attended' ? 'Marked attended.' : 'Marked no-show.', variant: 'success' });
+        refreshBookings();
+      } catch (error) {
+        toast({
+          message: error instanceof Error ? error.message : 'Failed to update outcome.',
           variant: 'error',
         });
       }
@@ -404,36 +494,59 @@ export function LifestyleAuditView({
           </Card>
 
           <Card>
-            <div className="text-sm font-semibold text-slate-800">Confirmation messages</div>
-            <p className="mt-1 text-xs text-slate-500">
-              Sent once after payment confirms (after calendar sync when enabled). Use booking tokens like{' '}
-              {'{{booking.date}}'}, {'{{booking.time}}'}, {'{{booking.meet_link}}'}, {'{{coach.first_name}}'}.
-            </p>
+            <div className="text-sm font-semibold text-slate-800">Booking rules</div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <Field label="Email template">
-                <SearchableSelect
-                  value={emailTemplateId}
-                  onChange={setEmailTemplateId}
-                  options={emailTemplateOptions}
-                />
+              <Field label="Minimum lead time (hours)">
+                <TextInput value={minLeadHours} onChange={setMinLeadHours} placeholder="12" />
               </Field>
-              <Field label="WhatsApp template">
-                <SearchableSelect
-                  value={whatsappTemplateId}
-                  onChange={setWhatsappTemplateId}
-                  options={whatsappTemplateOptions}
-                />
+              <Field label="Payment hold (minutes)">
+                <TextInput value={holdTtlMinutes} onChange={setHoldTtlMinutes} placeholder="15" />
               </Field>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Slots starting sooner than the minimum lead time can&apos;t be booked or rescheduled into.
+            </p>
+          </Card>
+
+          <Card>
+            <div className="text-sm font-semibold text-slate-800">Communications</div>
+            <p className="mt-1 text-xs text-slate-500">
+              Email and WhatsApp templates for each step of the journey. Use booking tokens like {'{{booking.date}}'},{' '}
+              {'{{booking.time}}'}, {'{{booking.meet_link}}'}, {'{{coach.first_name}}'}.
+            </p>
+            <div className="mt-3 flex flex-col gap-4">
+              {JOURNEY_ROWS.map((row) => (
+                <div key={row.key} className="rounded-xl border border-slate-100 p-3">
+                  <div className="text-sm font-medium text-slate-800">{row.label}</div>
+                  <p className="mb-3 text-xs text-slate-500">{row.description}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Email template">
+                      <SearchableSelect
+                        value={templateIds[row.emailField]}
+                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.emailField]: value }))}
+                        options={emailTemplateOptions}
+                      />
+                    </Field>
+                    <Field label="WhatsApp template">
+                      <SearchableSelect
+                        value={templateIds[row.whatsappField]}
+                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.whatsappField]: value }))}
+                        options={whatsappTemplateOptions}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              ))}
             </div>
             <div className="mt-4 flex justify-end">
               <Button
                 type="button"
                 variant="light"
-                onClick={saveConfirmationTemplates}
+                onClick={saveCommunications}
                 loading={pending}
                 loadingLabel="Saving…"
               >
-                Save templates
+                Save communications
               </Button>
             </div>
           </Card>
@@ -562,7 +675,15 @@ export function LifestyleAuditView({
                         <div className="text-xs text-slate-500">{b.whatsapp}</div>
                       </DataTableCell>
                       <DataTableCell>
-                        <Pill tone={statusTone(b.status)}>{b.status}</Pill>
+                        <div className="flex flex-col items-start gap-1">
+                          <Pill tone={statusTone(b.status)}>{b.status}</Pill>
+                          {b.outcome ? (
+                            <Pill tone={b.outcome === 'attended' ? 'success' : 'danger'}>
+                              {b.outcome === 'attended' ? 'Attended' : 'No-show'}
+                            </Pill>
+                          ) : null}
+                          {b.rescheduleUsedAt ? <Pill tone="neutral">Rescheduled</Pill> : null}
+                        </div>
                       </DataTableCell>
                       <DataTableCell>
                         <div className="text-sm">{bookingCoachName(b)}</div>
@@ -604,6 +725,28 @@ export function LifestyleAuditView({
                               Change coach
                             </Button>
                           )}
+                          {b.status === 'confirmed' && !b.outcome ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                disabled={pending}
+                                onClick={() => markOutcome(b.id, 'attended')}
+                              >
+                                Mark attended
+                              </Button>
+                              {isPastStart(b) ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={pending}
+                                  onClick={() => markOutcome(b.id, 'no_show')}
+                                >
+                                  Mark no-show
+                                </Button>
+                              ) : null}
+                            </>
+                          ) : null}
                           {canRetryCalendarSync(b) ? (
                             <Button
                               type="button"

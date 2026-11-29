@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { LifestyleAuditBookingOutcome, LifestyleAuditSettingsPatch } from '@/types/lifestyle-audit';
 import {
   cancelLifestyleAuditBooking,
   getLifestyleAuditReassignOptions,
@@ -8,6 +9,7 @@ import {
   patchLifestyleAuditSettings,
   putLifestyleAuditSchedule,
   reassignLifestyleAuditBooking,
+  setLifestyleAuditBookingOutcome,
   syncLifestyleAuditBookingCalendar,
 } from '@/utils/api';
 
@@ -25,10 +27,7 @@ export async function saveLifestyleAuditScheduleAction(input: {
   return result;
 }
 
-export async function saveLifestyleAuditConfirmationTemplatesAction(input: {
-  confirmationEmailTemplateId: string | null;
-  confirmationWhatsappTemplateId: string | null;
-}) {
+export async function saveLifestyleAuditSettingsAction(input: LifestyleAuditSettingsPatch) {
   const result = await patchLifestyleAuditSettings(input);
   revalidatePath('/lifestyle-audit');
   return result;
@@ -63,6 +62,12 @@ export async function loadLifestyleAuditReassignOptionsAction(id: string) {
 
 export async function reassignLifestyleAuditBookingAction(id: string, coachUserId: string) {
   const result = await reassignLifestyleAuditBooking(id, coachUserId);
+  revalidatePath('/lifestyle-audit');
+  return result;
+}
+
+export async function setLifestyleAuditBookingOutcomeAction(id: string, outcome: LifestyleAuditBookingOutcome) {
+  const result = await setLifestyleAuditBookingOutcome(id, outcome);
   revalidatePath('/lifestyle-audit');
   return result;
 }

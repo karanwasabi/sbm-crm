@@ -5,10 +5,38 @@ export type LifestyleAuditSettings = {
   operatingWeekdays: number[];
   bookingHorizonDays: number;
   holdTtlMinutes: number;
+  minLeadHours: number;
   confirmationEmailTemplateId: string | null;
   confirmationWhatsappTemplateId: string | null;
+  abandonEmailTemplateId: string | null;
+  abandonWhatsappTemplateId: string | null;
+  rescheduleConfirmationEmailTemplateId: string | null;
+  rescheduleConfirmationWhatsappTemplateId: string | null;
+  advanceReminderEmailTemplateId: string | null;
+  advanceReminderWhatsappTemplateId: string | null;
+  missedCallEmailTemplateId: string | null;
+  missedCallWhatsappTemplateId: string | null;
   updatedAt?: string;
 };
+
+export type LifestyleAuditTemplateField =
+  | 'confirmationEmailTemplateId'
+  | 'confirmationWhatsappTemplateId'
+  | 'abandonEmailTemplateId'
+  | 'abandonWhatsappTemplateId'
+  | 'rescheduleConfirmationEmailTemplateId'
+  | 'rescheduleConfirmationWhatsappTemplateId'
+  | 'advanceReminderEmailTemplateId'
+  | 'advanceReminderWhatsappTemplateId'
+  | 'missedCallEmailTemplateId'
+  | 'missedCallWhatsappTemplateId';
+
+export type LifestyleAuditSettingsPatch = Partial<Record<LifestyleAuditTemplateField, string | null>> & {
+  minLeadHours?: number;
+  holdTtlMinutes?: number;
+};
+
+export type LifestyleAuditBookingOutcome = 'attended' | 'no_show';
 
 export type LifestyleAuditScheduleSlot = {
   localTime: string;
@@ -55,6 +83,9 @@ export type LifestyleAuditBooking = {
   createdAt: string;
   confirmedAt: string | null;
   cancelledAt: string | null;
+  outcome: LifestyleAuditBookingOutcome | null;
+  outcomeMarkedAt: string | null;
+  rescheduleUsedAt: string | null;
 };
 
 export type LifestyleAuditReassignOption = {

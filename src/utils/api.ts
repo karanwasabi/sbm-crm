@@ -7301,8 +7301,17 @@ type ApiLifestyleAuditSettings = {
   operating_weekdays: number[];
   booking_horizon_days: number;
   hold_ttl_minutes: number;
+  min_lead_hours?: number;
   confirmation_email_template_id?: string | null;
   confirmation_whatsapp_template_id?: string | null;
+  abandon_email_template_id?: string | null;
+  abandon_whatsapp_template_id?: string | null;
+  reschedule_confirmation_email_template_id?: string | null;
+  reschedule_confirmation_whatsapp_template_id?: string | null;
+  advance_reminder_email_template_id?: string | null;
+  advance_reminder_whatsapp_template_id?: string | null;
+  missed_call_email_template_id?: string | null;
+  missed_call_whatsapp_template_id?: string | null;
   updated_at?: string;
 };
 
@@ -7351,6 +7360,9 @@ type ApiLifestyleAuditBooking = {
   created_at: string;
   confirmed_at: string | null;
   cancelled_at: string | null;
+  outcome?: 'attended' | 'no_show' | null;
+  outcome_marked_at?: string | null;
+  reschedule_used_at?: string | null;
 };
 
 function mapLifestyleAuditSettings(
@@ -7363,8 +7375,17 @@ function mapLifestyleAuditSettings(
     operatingWeekdays: row.operating_weekdays ?? [],
     bookingHorizonDays: row.booking_horizon_days,
     holdTtlMinutes: row.hold_ttl_minutes,
+    minLeadHours: row.min_lead_hours ?? 12,
     confirmationEmailTemplateId: row.confirmation_email_template_id ?? null,
     confirmationWhatsappTemplateId: row.confirmation_whatsapp_template_id ?? null,
+    abandonEmailTemplateId: row.abandon_email_template_id ?? null,
+    abandonWhatsappTemplateId: row.abandon_whatsapp_template_id ?? null,
+    rescheduleConfirmationEmailTemplateId: row.reschedule_confirmation_email_template_id ?? null,
+    rescheduleConfirmationWhatsappTemplateId: row.reschedule_confirmation_whatsapp_template_id ?? null,
+    advanceReminderEmailTemplateId: row.advance_reminder_email_template_id ?? null,
+    advanceReminderWhatsappTemplateId: row.advance_reminder_whatsapp_template_id ?? null,
+    missedCallEmailTemplateId: row.missed_call_email_template_id ?? null,
+    missedCallWhatsappTemplateId: row.missed_call_whatsapp_template_id ?? null,
     updatedAt: row.updated_at,
   };
 }
@@ -7398,6 +7419,9 @@ function mapLifestyleAuditBooking(
     createdAt: row.created_at,
     confirmedAt: row.confirmed_at,
     cancelledAt: row.cancelled_at,
+    outcome: row.outcome ?? null,
+    outcomeMarkedAt: row.outcome_marked_at ?? null,
+    rescheduleUsedAt: row.reschedule_used_at ?? null,
   };
 }
 
@@ -7450,19 +7474,32 @@ export async function putLifestyleAuditSchedule(input: {
   };
 }
 
-export async function patchLifestyleAuditSettings(input: {
-  confirmationEmailTemplateId?: string | null;
-  confirmationWhatsappTemplateId?: string | null;
-}): Promise<import('@/types/lifestyle-audit').LifestyleAuditSettings> {
+const LIFESTYLE_AUDIT_TEMPLATE_FIELDS: Record<import('@/types/lifestyle-audit').LifestyleAuditTemplateField, string> = {
+  confirmationEmailTemplateId: 'confirmation_email_template_id',
+  confirmationWhatsappTemplateId: 'confirmation_whatsapp_template_id',
+  abandonEmailTemplateId: 'abandon_email_template_id',
+  abandonWhatsappTemplateId: 'abandon_whatsapp_template_id',
+  rescheduleConfirmationEmailTemplateId: 'reschedule_confirmation_email_template_id',
+  rescheduleConfirmationWhatsappTemplateId: 'reschedule_confirmation_whatsapp_template_id',
+  advanceReminderEmailTemplateId: 'advance_reminder_email_template_id',
+  advanceReminderWhatsappTemplateId: 'advance_reminder_whatsapp_template_id',
+  missedCallEmailTemplateId: 'missed_call_email_template_id',
+  missedCallWhatsappTemplateId: 'missed_call_whatsapp_template_id',
+};
+
+export async function patchLifestyleAuditSettings(
+  input: import('@/types/lifestyle-audit').LifestyleAuditSettingsPatch
+): Promise<import('@/types/lifestyle-audit').LifestyleAuditSettings> {
   const body: Record<string, unknown> = {};
-  if (input.confirmationEmailTemplateId !== undefined) {
-    body.set_confirmation_email_template = true;
-    body.confirmation_email_template_id = input.confirmationEmailTemplateId;
+  for (const [key, snake] of Object.entries(LIFESTYLE_AUDIT_TEMPLATE_FIELDS)) {
+    const value = input[key as keyof typeof LIFESTYLE_AUDIT_TEMPLATE_FIELDS];
+    if (value !== undefined) {
+      body[`set_${snake}`] = true;
+      body[snake] = value;
+    }
   }
-  if (input.confirmationWhatsappTemplateId !== undefined) {
-    body.set_confirmation_whatsapp_template = true;
-    body.confirmation_whatsapp_template_id = input.confirmationWhatsappTemplateId;
-  }
+  if (input.minLeadHours !== undefined) body.min_lead_hours = input.minLeadHours;
+  if (input.holdTtlMinutes !== undefined) body.hold_ttl_minutes = input.holdTtlMinutes;
   const response = await requireApiFetch('/admin/lifestyle-audit/settings', {
     method: 'PATCH',
     body: JSON.stringify(body),
@@ -7568,5 +7605,18 @@ export async function reassignLifestyleAuditBooking(
     body: JSON.stringify({ coach_user_id: coachUserId }),
   });
   if (!response.ok) await parseApiError(response, 'Failed to reassign coach.');
+  return mapLifestyleAuditBooking((await response.json()) as ApiLifestyleAuditBooking);
+}
+
+export async function setLifestyleAuditBookingOutcome(
+  id: string,
+  outcome: import('@/types/lifestyle-audit').LifestyleAuditBookingOutcome
+): Promise<import('@/types/lifestyle-audit').LifestyleAuditBooking> {
+  const response = await requireApiFetch(`/admin/lifestyle-audit/bookings/${encodeURIComponent(id)}/outcome`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outcome }),
+  });
+  if (!response.ok) await parseApiError(response, 'Failed to update booking outcome.');
   return mapLifestyleAuditBooking((await response.json()) as ApiLifestyleAuditBooking);
 }
