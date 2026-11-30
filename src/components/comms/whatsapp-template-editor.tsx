@@ -8,6 +8,7 @@ import {
   activateWhatsAppTemplateAction,
   deactivateWhatsAppTemplateAction,
   saveWhatsAppTemplateAction,
+  saveWhatsAppTemplateParamMappingsAction,
   sendWhatsAppTemplateTestAction,
   submitWhatsAppTemplateAction,
 } from '@/app/(crm)/communications/actions';
@@ -24,16 +25,20 @@ import { commsTabHref } from '@/lib/comms-channel';
 import {
   WHATSAPP_INSERT_VARIABLE_OPTIONS,
   WHATSAPP_LEAD_FIELD_OPTIONS,
+  buildDynamicCallPathUrl,
   buildWhatsAppRuntimeParams,
   buildWhatsAppTemplateContent,
+  defaultVariableExample,
   finalizeWhatsAppTemplateName,
-  mergeVariablesFromText,
+  isWhatsAppUrlPathLeadField,
+  mergeVariablesFromForm,
   newWhatsAppButtonId,
   normalizeWhatsAppTemplateName,
   parseWhatsAppTemplateContent,
   validateWhatsAppTemplate,
   type WhatsAppButtonType,
   type WhatsAppHeaderFormat,
+  type WhatsAppLeadField,
   type WhatsAppTemplateButton,
   type WhatsAppTemplateFormContent,
 } from '@/lib/whatsapp-template-content';
@@ -47,6 +52,8 @@ import {
   type WhatsAppTemplatePurpose,
 } from '@/lib/whatsapp-template-types';
 import type { WhatsAppTemplate } from '@/utils/api';
+
+type InsertFocusTarget = 'body' | `button-url:${string}`;
 
 type WhatsAppTemplateEditorProps = {
   template?: WhatsAppTemplate | null;
@@ -105,10 +112,13 @@ export function WhatsAppTemplateEditor({
   const [testPhone, setTestPhone] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [insertFocus, setInsertFocus] = useState<InsertFocusTarget>('body');
+  const [insertNote, setInsertNote] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const readOnly = !managementEnabled;
   const canEditContent = !readOnly && (status === 'draft' || status === 'rejected');
+  const canEditMappings = !readOnly;
   const canEditName = !readOnly && (status === 'draft' || status === 'rejected' || !template?.id);
 
   const setTemplateName = (value: string) => {
@@ -128,12 +138,29 @@ export function WhatsAppTemplateEditor({
     [form]
   );
 
+  const buttonUrlKey = useMemo(
+    () => form.buttons.map((button) => `${button.id}:${button.type}:${button.url ?? ''}`).join('|'),
+    [form.buttons]
+  );
+
   useEffect(() => {
-    setForm((current) => ({
-      ...current,
-      variables: mergeVariablesFromText(current.body, current.variables),
-    }));
-  }, [form.body]);
+    setForm((current) => {
+      const nextVariables = mergeVariablesFromForm(current);
+      const same =
+        nextVariables.length === current.variables.length &&
+        nextVariables.every((variable, index) => {
+          const prior = current.variables[index];
+          return (
+            prior &&
+            prior.name === variable.name &&
+            prior.example === variable.example &&
+            prior.leadField === variable.leadField
+          );
+        });
+      if (same) return current;
+      return { ...current, variables: nextVariables };
+    });
+  }, [form.body, form.headerText, form.footer, buttonUrlKey]);
 
   const updateForm = (patch: Partial<WhatsAppTemplateFormContent>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -169,6 +196,36 @@ export function WhatsAppTemplateEditor({
 
   const removeButton = (id: string) => {
     updateForm({ buttons: form.buttons.filter((button) => button.id !== id) });
+    if (insertFocus === `button-url:${id}`) setInsertFocus('body');
+  };
+
+  const insertVariableChip = (field: WhatsAppLeadField, token: string) => {
+    setInsertNote(null);
+    if (insertFocus.startsWith('button-url:')) {
+      const buttonId = insertFocus.slice('button-url:'.length);
+      if (!isWhatsAppUrlPathLeadField(field)) {
+        setInsertNote('Only Resume path / Reschedule path chips apply to dynamic URL buttons.');
+        return;
+      }
+      const url = buildDynamicCallPathUrl();
+      updateForm({
+        buttons: form.buttons.map((button) => (button.id === buttonId ? { ...button, url } : button)),
+        variables: (() => {
+          const existing = form.variables.filter((variable) => variable.name !== '1');
+          return [
+            ...existing,
+            {
+              name: '1',
+              leadField: field,
+              example: defaultVariableExample('1', field),
+            },
+          ];
+        })(),
+      });
+      return;
+    }
+
+    insertAtCursor(bodyRef.current, token, form.body, (body) => updateForm({ body }));
   };
 
   const persistTemplate = async (): Promise<WhatsAppTemplate | null> => {
@@ -212,6 +269,28 @@ export function WhatsAppTemplateEditor({
         setError(err instanceof Error ? err.message : 'Failed to save template.');
       }
     });
+
+  const saveMappings = () => {
+    if (!template?.id) return;
+    startTransition(async () => {
+      setError(null);
+      setMessage(null);
+      try {
+        await saveWhatsAppTemplateParamMappingsAction(
+          template.id,
+          form.variables.map((variable) => ({
+            paramName: variable.name,
+            leadField: variable.leadField,
+            defaultValue: variable.example,
+          }))
+        );
+        setMessage('Variable mappings saved.');
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save mappings.');
+      }
+    });
+  };
 
   const runLifecycleAction = (action: 'submit' | 'activate' | 'deactivate') => {
     if (!template?.id) return;
@@ -374,6 +453,7 @@ export function WhatsAppTemplateEditor({
                   ref={bodyRef}
                   value={form.body}
                   onChange={(event) => updateForm({ body: event.target.value })}
+                  onFocus={() => setInsertFocus('body')}
                   rows={10}
                   placeholder={'Hello {{first_name}},\n\nThank you for registering…'}
                   disabled={!canEditContent}
@@ -385,17 +465,17 @@ export function WhatsAppTemplateEditor({
                         key={option.token}
                         type="button"
                         className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:border-brand hover:text-brand"
-                        onClick={() =>
-                          insertAtCursor(bodyRef.current, option.token, form.body, (body) => updateForm({ body }))
-                        }
+                        onClick={() => insertVariableChip(option.field, option.token)}
                       >
                         + {option.label}
                       </button>
                     ))}
                   </div>
                 ) : null}
+                {insertNote ? <p className="text-xs font-medium text-amber-800">{insertNote}</p> : null}
                 <p className="text-xs text-slate-500">
-                  Use {'{{variable_name}}'} for personalization. We detect variables automatically.
+                  Use {'{{variable_name}}'} for personalization. Focus a URL field, then use Resume/Reschedule path for
+                  dynamic Meta buttons.
                 </p>
               </div>
 
@@ -417,7 +497,7 @@ export function WhatsAppTemplateEditor({
                             value={variable.example}
                             onChange={(value) => updateVariable(index, { example: value })}
                             placeholder="e.g. Alex"
-                            disabled={!canEditContent}
+                            disabled={!canEditMappings}
                           />
                         </Field>
                         <Field label="Maps to lead field">
@@ -429,7 +509,7 @@ export function WhatsAppTemplateEditor({
                               })
                             }
                             options={WHATSAPP_LEAD_FIELD_OPTIONS}
-                            disabled={!canEditContent}
+                            disabled={!canEditMappings}
                           />
                         </Field>
                       </div>
@@ -500,11 +580,16 @@ export function WhatsAppTemplateEditor({
                           />
                         </Field>
                         {button.type === 'url' ? (
-                          <Field label="URL" className="md:col-span-2">
+                          <Field
+                            label="URL"
+                            className="md:col-span-2"
+                            hint="Dynamic button: https://call.slowburnmethod.in/{{1}} — map {{1}} to Resume path."
+                          >
                             <TextInput
                               value={button.url ?? ''}
                               onChange={(value) => updateButton(button.id, { url: value })}
-                              placeholder="https://slowburnmethod.in"
+                              onFocus={() => setInsertFocus(`button-url:${button.id}`)}
+                              placeholder="https://call.slowburnmethod.in/{{1}}"
                               disabled={!canEditContent}
                             />
                           </Field>
@@ -533,9 +618,28 @@ export function WhatsAppTemplateEditor({
           <div className="mt-5 flex flex-wrap gap-2">
             {managementEnabled ? (
               <>
-                <Button variant="primary" loading={isPending} loadingLabel="Saving…" onClick={save} disabled={readOnly}>
-                  Save draft
-                </Button>
+                {canEditContent || canEditName ? (
+                  <Button
+                    variant="primary"
+                    loading={isPending}
+                    loadingLabel="Saving…"
+                    onClick={save}
+                    disabled={readOnly}
+                  >
+                    Save draft
+                  </Button>
+                ) : null}
+                {!canEditContent && template?.id ? (
+                  <Button
+                    variant="primary"
+                    loading={isPending}
+                    loadingLabel="Saving…"
+                    onClick={saveMappings}
+                    disabled={readOnly}
+                  >
+                    Save mappings
+                  </Button>
+                ) : null}
                 {template?.id ? (
                   <>
                     {status === 'draft' || status === 'rejected' ? (

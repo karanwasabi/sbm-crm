@@ -5,6 +5,7 @@ import {
   updateEmailTemplate,
   createWhatsAppTemplate,
   updateWhatsAppTemplate,
+  updateWhatsAppTemplateParamMappings,
   submitWhatsAppTemplate,
   activateWhatsAppTemplate,
   deactivateWhatsAppTemplate,
@@ -104,6 +105,13 @@ export async function saveWhatsAppTemplateAction(
     content: input.content,
     accountId: input.accountId,
   });
+}
+
+export async function saveWhatsAppTemplateParamMappingsAction(
+  templateId: string,
+  mappings: { paramName: string; leadField: string; defaultValue?: string }[]
+): Promise<void> {
+  await updateWhatsAppTemplateParamMappings(templateId, mappings);
 }
 
 export async function submitWhatsAppTemplateAction(

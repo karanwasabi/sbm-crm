@@ -209,9 +209,19 @@ export const WHATSAPP_LEAD_FIELD_OPTIONS: { value: WhatsAppLeadField; label: str
 export const WHATSAPP_INSERT_VARIABLE_OPTIONS = WHATSAPP_VARIABLE_CATALOG.map((item) => ({
   token: item.token,
   label: item.insertLabel,
+  field: item.field,
 }));
 
+/** Path fields that belong on Meta dynamic URL buttons (host fixed, trailing {{1}}). */
+export const WHATSAPP_URL_PATH_LEAD_FIELDS = new Set<WhatsAppLeadField>([
+  'booking_resume_path',
+  'booking_reschedule_path',
+]);
+
+export const CALL_PUBLIC_URL_HOST = 'https://call.slowburnmethod.in';
+
 const VARIABLE_PATTERN = /\{\{([^}]+)\}\}/g;
+const TRAILING_URL_VARIABLE_PATTERN = /\{\{\s*([^}]+?)\s*\}\}$/;
 
 export function extractVariableNames(text: string): string[] {
   const names = new Set<string>();
@@ -301,6 +311,46 @@ export function mergeVariablesFromText(text: string, existing: WhatsAppTemplateV
   });
 }
 
+/** Extract the single trailing URL variable name, or null. */
+export function extractUrlVariable(url: string): string | null {
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  const all = extractVariableNames(trimmed);
+  if (all.length === 0) return null;
+  const trailing = trimmed.match(TRAILING_URL_VARIABLE_PATTERN);
+  if (!trailing) return null;
+  return trailing[1]?.trim() || null;
+}
+
+/** Remove a trailing {{var}} from a URL (leaves base host/path). */
+export function stripUrlVariable(url: string): string {
+  return url.trim().replace(TRAILING_URL_VARIABLE_PATTERN, '').replace(/\/+$/, '') || url.trim();
+}
+
+export function collectFormVariableSources(form: WhatsAppTemplateFormContent): string {
+  const parts = [form.headerText, form.body, form.footer];
+  for (const button of form.buttons) {
+    if (button.type === 'url' && button.url) parts.push(button.url);
+  }
+  return parts.join('\n');
+}
+
+export function mergeVariablesFromForm(
+  form: WhatsAppTemplateFormContent,
+  existing: WhatsAppTemplateVariable[] = form.variables
+): WhatsAppTemplateVariable[] {
+  return mergeVariablesFromText(collectFormVariableSources(form), existing);
+}
+
+/** Build Meta-canonical dynamic URL for a path lead field. */
+export function buildDynamicCallPathUrl(): string {
+  return `${CALL_PUBLIC_URL_HOST}/{{1}}`;
+}
+
+export function isWhatsAppUrlPathLeadField(field: WhatsAppLeadField): boolean {
+  return WHATSAPP_URL_PATH_LEAD_FIELDS.has(field);
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
@@ -335,10 +385,14 @@ function parseVariablesFromParams(params: unknown): WhatsAppTemplateVariable[] {
     .filter((item): item is WhatsAppTemplateVariable => item != null);
 }
 
-function parseButtonsFromUnknown(buttons: unknown): WhatsAppTemplateButton[] {
-  if (!Array.isArray(buttons)) return [];
+function parseButtonsFromUnknown(buttons: unknown): {
+  buttons: WhatsAppTemplateButton[];
+  variables: WhatsAppTemplateVariable[];
+} {
+  if (!Array.isArray(buttons)) return { buttons: [], variables: [] };
 
   const parsed: WhatsAppTemplateButton[] = [];
+  const variables: WhatsAppTemplateVariable[] = [];
 
   buttons.forEach((item, index) => {
     const button = asRecord(item);
@@ -359,9 +413,10 @@ function parseButtonsFromUnknown(buttons: unknown): WhatsAppTemplateButton[] {
     else if (typeof button.phone_number === 'string') entry.phone = button.phone_number;
 
     parsed.push(entry);
+    variables.push(...parseVariablesFromParams(button.params));
   });
 
-  return parsed;
+  return { buttons: parsed, variables };
 }
 
 function parseFromComponents(components: unknown[]): Partial<WhatsAppTemplateFormContent> {
@@ -392,7 +447,10 @@ function parseFromComponents(components: unknown[]): Partial<WhatsAppTemplateFor
       partial.footer = component.text;
     }
     if (type === 'BUTTONS') {
-      partial.buttons = parseButtonsFromUnknown(component.buttons);
+      const parsedButtons = parseButtonsFromUnknown(component.buttons);
+      partial.buttons = parsedButtons.buttons;
+      if (!partial.variables) partial.variables = [];
+      partial.variables.push(...parsedButtons.variables);
     }
   }
 
@@ -439,6 +497,8 @@ export function parseWhatsAppTemplateContent(content: unknown, runtimeParams?: u
     form.footer = footerText;
   }
 
+  let buttonVariables: WhatsAppTemplateVariable[] = [];
+
   if (Array.isArray(record.components)) {
     const fromComponents = parseFromComponents(record.components);
     if (!form.body && fromComponents.body) form.body = fromComponents.body;
@@ -448,6 +508,13 @@ export function parseWhatsAppTemplateContent(content: unknown, runtimeParams?: u
     }
     if (!form.footer && fromComponents.footer) form.footer = fromComponents.footer;
     if (fromComponents.buttons?.length) form.buttons = fromComponents.buttons;
+    if (fromComponents.variables?.length) buttonVariables = fromComponents.variables;
+  }
+
+  if (Array.isArray(record.buttons) && record.buttons.length > 0) {
+    const parsedButtons = parseButtonsFromUnknown(record.buttons);
+    form.buttons = parsedButtons.buttons;
+    buttonVariables = [...buttonVariables, ...parsedButtons.variables];
   }
 
   const bodyRecord = asRecord(record.body);
@@ -455,19 +522,26 @@ export function parseWhatsAppTemplateContent(content: unknown, runtimeParams?: u
   if (variables.length === 0 && bodyRecord) {
     variables = parseVariablesFromParams(bodyRecord.params);
   }
+  if (buttonVariables.length > 0) {
+    const byName = new Map(variables.map((variable) => [variable.name, variable]));
+    for (const variable of buttonVariables) {
+      const prior = byName.get(variable.name);
+      if (!prior) {
+        byName.set(variable.name, variable);
+        continue;
+      }
+      byName.set(variable.name, {
+        name: variable.name,
+        example: prior.example || variable.example,
+        leadField: prior.leadField || variable.leadField,
+      });
+    }
+    variables = [...byName.values()];
+  }
   if (variables.length === 0 && Array.isArray(runtimeParams)) {
     variables = parseVariablesFromParams(runtimeParams);
   }
-  if (variables.length === 0) {
-    variables = mergeVariablesFromText(form.body, []);
-  } else {
-    variables = mergeVariablesFromText(form.body, variables);
-  }
-  form.variables = variables;
-
-  if (Array.isArray(record.buttons) && record.buttons.length > 0) {
-    form.buttons = parseButtonsFromUnknown(record.buttons);
-  }
+  form.variables = mergeVariablesFromForm({ ...form, variables }, variables);
 
   return form;
 }
@@ -477,16 +551,34 @@ function buildParamField(leadField: WhatsAppLeadField): Record<string, string> |
   return { name: leadField, module: 'contacts' };
 }
 
-function buildContentButtons(buttons: WhatsAppTemplateButton[]): Record<string, unknown>[] {
-  return buttons
+function variableByName(form: WhatsAppTemplateFormContent, name: string): WhatsAppTemplateVariable | undefined {
+  return form.variables.find((variable) => variable.name === name);
+}
+
+function buildContentButtons(form: WhatsAppTemplateFormContent): Record<string, unknown>[] {
+  return form.buttons
     .filter((button) => button.text.trim())
     .map((button) => {
       if (button.type === 'url') {
-        return {
+        const url = button.url?.trim() || 'https://slowburnmethod.in';
+        const entry: Record<string, unknown> = {
           type: 'url',
           text: button.text.trim(),
-          url: button.url?.trim() || 'https://slowburnmethod.in',
+          url,
         };
+        const urlVar = extractUrlVariable(url);
+        if (urlVar) {
+          const variable = variableByName(form, urlVar);
+          const leadField = variable?.leadField || guessLeadField(urlVar);
+          const param: Record<string, unknown> = {
+            name: urlVar,
+            example: variable?.example.trim() || defaultVariableExample(urlVar, leadField),
+          };
+          const field = buildParamField(leadField);
+          if (field) param.field = field;
+          entry.params = [param];
+        }
+        return entry;
       }
       if (button.type === 'phone') {
         return {
@@ -500,6 +592,15 @@ function buildContentButtons(buttons: WhatsAppTemplateButton[]): Record<string, 
         text: button.text.trim(),
       };
     });
+}
+
+function bodyVariableNames(form: WhatsAppTemplateFormContent): Set<string> {
+  const names = new Set<string>();
+  for (const name of extractVariableNames(form.body)) names.add(name);
+  if (form.headerFormat === 'text') {
+    for (const name of extractVariableNames(form.headerText)) names.add(name);
+  }
+  return names;
 }
 
 export function buildWhatsAppTemplateContent(form: WhatsAppTemplateFormContent): Record<string, unknown> {
@@ -520,8 +621,9 @@ export function buildWhatsAppTemplateContent(form: WhatsAppTemplateFormContent):
     text: form.body,
   };
 
+  const bodyNames = bodyVariableNames(form);
   const params = form.variables
-    .filter((variable) => variable.name.trim())
+    .filter((variable) => variable.name.trim() && bodyNames.has(variable.name.trim()))
     .map((variable) => {
       const param: Record<string, unknown> = {
         name: variable.name.trim(),
@@ -544,7 +646,7 @@ export function buildWhatsAppTemplateContent(form: WhatsAppTemplateFormContent):
     };
   }
 
-  const buttons = buildContentButtons(form.buttons);
+  const buttons = buildContentButtons(form);
   if (buttons.length > 0) {
     content.buttons = buttons;
   }
@@ -559,7 +661,12 @@ export function buildWhatsAppRuntimeParams(_form: WhatsAppTemplateFormContent): 
 export function renderWhatsAppPreviewText(
   form: WhatsAppTemplateFormContent,
   samples?: Record<string, string>
-): { header?: string; body: string; footer?: string; buttons: string[] } {
+): {
+  header?: string;
+  body: string;
+  footer?: string;
+  buttons: { label: string; url?: string }[];
+} {
   const sampleMap = new Map<string, string>();
   for (const variable of form.variables) {
     sampleMap.set(variable.name, variable.example.trim() || defaultVariableExample(variable.name, variable.leadField));
@@ -580,7 +687,12 @@ export function renderWhatsAppPreviewText(
     header: form.headerFormat === 'text' && form.headerText.trim() ? substitute(form.headerText) : undefined,
     body: substitute(form.body),
     footer: form.footer.trim() ? substitute(form.footer) : undefined,
-    buttons: form.buttons.map((button) => button.text.trim()).filter(Boolean),
+    buttons: form.buttons
+      .filter((button) => button.text.trim())
+      .map((button) => ({
+        label: button.text.trim(),
+        url: button.type === 'url' && button.url ? substitute(button.url) : undefined,
+      })),
   };
 }
 
@@ -645,19 +757,38 @@ function isBlockedUrlShortener(url: string): boolean {
   }
 }
 
-function validateHttpsUrl(url: string, label: string): string | null {
+/** Validate static or Meta dynamic https URL (optional single trailing {{var}}). */
+export function validateDynamicHttpsUrl(url: string, label: string): string | null {
   const trimmed = url.trim();
   if (!trimmed) return `${label} needs a URL.`;
+
+  const vars = extractVariableNames(trimmed);
+  if (vars.length > 1) {
+    return `${label} can include at most one variable, appended at the end.`;
+  }
+  if (vars.length === 1) {
+    const trailing = extractUrlVariable(trimmed);
+    if (!trailing) {
+      return `${label} variable must be at the end of the URL (e.g. https://host/{{1}}).`;
+    }
+    if (!WHATSAPP_VARIABLE_NAME_PATTERN.test(trailing)) {
+      return `${label} variable {{${trailing}}} must be a lowercase name or positional index (e.g. 1).`;
+    }
+  }
+
+  const base = vars.length === 1 ? stripUrlVariable(trimmed) : trimmed;
+  // Meta requires the URL to be valid even without the variable — allow trailing slash.
+  const baseForParse = base.endsWith('/') ? base : `${base}/`;
   let parsed: URL;
   try {
-    parsed = new URL(trimmed);
+    parsed = new URL(baseForParse);
   } catch {
-    return `${label} needs a valid https:// URL.`;
+    return `${label} needs a valid https:// URL (with optional trailing {{1}}).`;
   }
   if (parsed.protocol !== 'https:') {
     return `${label} must use https:// (not ${parsed.protocol}//).`;
   }
-  if (isBlockedUrlShortener(trimmed)) {
+  if (isBlockedUrlShortener(base)) {
     return `${label} cannot use a URL shortener. Use a full branded https link.`;
   }
   return null;
@@ -739,7 +870,7 @@ export function validateWhatsAppTemplateForm(form: WhatsAppTemplateFormContent):
       return `${label} text must be 25 characters or fewer.`;
     }
     if (button.type === 'url') {
-      const urlError = validateHttpsUrl(button.url ?? '', label);
+      const urlError = validateDynamicHttpsUrl(button.url ?? '', label);
       if (urlError) return urlError;
     }
     if (button.type === 'phone') {

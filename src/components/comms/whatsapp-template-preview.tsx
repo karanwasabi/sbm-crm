@@ -28,12 +28,13 @@ export function WhatsAppTemplatePreview({ form, className }: WhatsAppTemplatePre
               {preview.footer ? <p className="mt-2 text-xs text-slate-500">{preview.footer}</p> : null}
               {preview.buttons.length > 0 ? (
                 <div className="mt-3 space-y-2 border-t border-slate-100 pt-2">
-                  {preview.buttons.map((label) => (
+                  {preview.buttons.map((button) => (
                     <div
-                      key={label}
+                      key={`${button.label}-${button.url ?? ''}`}
                       className="rounded-lg border border-slate-200 px-3 py-2 text-center text-sm font-semibold text-[#008069]"
+                      title={button.url}
                     >
-                      {label}
+                      {button.label}
                     </div>
                   ))}
                 </div>

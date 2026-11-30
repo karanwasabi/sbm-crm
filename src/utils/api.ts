@@ -4715,6 +4715,42 @@ export async function updateWhatsAppTemplate(
   return mapWhatsAppTemplate((await response.json()) as Parameters<typeof mapWhatsAppTemplate>[0]);
 }
 
+export type WhatsAppTemplateParamMappingInput = {
+  paramName: string;
+  leadField: string;
+  defaultValue?: string;
+};
+
+export async function updateWhatsAppTemplateParamMappings(
+  id: string,
+  mappings: WhatsAppTemplateParamMappingInput[]
+): Promise<{ mappings: WhatsAppTemplateParamMappingInput[] }> {
+  const response = await requireApiFetch(`/admin/comms/whatsapp/templates/${id}/param-mappings`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      mappings: mappings.map((mapping) => ({
+        param_name: mapping.paramName,
+        lead_field: mapping.leadField,
+        default_value: mapping.defaultValue ?? '',
+      })),
+    }),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to update WhatsApp template mappings.', response.status);
+  }
+  const payload = (await response.json()) as {
+    mappings?: { param_name?: string; lead_field?: string; default_value?: string }[];
+  };
+  return {
+    mappings: (payload.mappings ?? []).map((mapping) => ({
+      paramName: mapping.param_name ?? '',
+      leadField: mapping.lead_field ?? '',
+      defaultValue: mapping.default_value ?? '',
+    })),
+  };
+}
+
 async function postWhatsAppTemplateAction(
   id: string,
   action: 'submit' | 'activate' | 'deactivate'
