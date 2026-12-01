@@ -60,6 +60,13 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   },
   { header: 'Geography', key: 'geography', width: 22, kind: 'text', value: (lead) => lead.location },
   { header: 'Source', key: 'source', width: 20, kind: 'text', value: (lead) => lead.sourceLabel },
+  {
+    header: 'Referrer',
+    key: 'referrer',
+    width: 24,
+    kind: 'text',
+    value: (lead) => lead.referrerName?.trim() || '',
+  },
   { header: 'Tags', key: 'tags', width: 36, kind: 'text', value: (lead) => lead.tags.map(tagSlugToLabel).join('; ') },
   { header: 'Medium', key: 'medium', width: 12, kind: 'text', value: (lead) => lead.medium },
   { header: 'Added', key: 'addedAt', width: 20, kind: 'date', value: (lead) => parseExportDate(lead.addedAt) },

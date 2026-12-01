@@ -23,6 +23,7 @@ describe('mapLeadListRow', () => {
       stars_value: '₹8',
       membership_ends_at: '2026-11-20T00:00:00Z',
       referrer_coach_name: 'Coach A',
+      referrer_name: 'Ananya Kapoor',
     });
 
     expect(lead.convertedAt).toBe('2026-06-26T09:00:51Z');
@@ -31,6 +32,7 @@ describe('mapLeadListRow', () => {
     expect(lead.starsValue).toBe('₹8');
     expect(lead.membershipEndsAt).toBe('2026-11-20T00:00:00Z');
     expect(lead.referrerCoachName).toBe('Coach A');
+    expect(lead.referrerName).toBe('Ananya Kapoor');
   });
 
   it('keeps a zero star balance instead of treating it as missing', () => {

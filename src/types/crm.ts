@@ -71,6 +71,8 @@ export type Lead = {
   latestRenewalCategory?: string | null;
   createdBy?: string | null;
   referrerCoachName?: string | null;
+  /** Person who referred this lead (name, else email). Absent when not referred. */
+  referrerName?: string | null;
   /** Lifetime stars earned, including weekly bonuses. Absent when the lead is not a member. */
   starsEarned?: number | null;
   starsSpent?: number | null;

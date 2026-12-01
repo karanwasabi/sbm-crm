@@ -36,6 +36,7 @@ export type LeadListApiRow = {
   latest_renewal_category?: string | null;
   created_by?: string | null;
   referrer_coach_name?: string | null;
+  referrer_name?: string | null;
   stars_earned?: number | null;
   stars_spent?: number | null;
   stars_available?: number | null;
@@ -81,6 +82,7 @@ export function mapLeadListRow(row: LeadListApiRow): Lead {
     latestRenewalCategory: row.latest_renewal_category?.trim() || null,
     createdBy: row.created_by ?? null,
     referrerCoachName: row.referrer_coach_name ?? null,
+    referrerName: row.referrer_name ?? null,
     starsEarned: row.stars_earned ?? null,
     starsSpent: row.stars_spent ?? null,
     starsAvailable: row.stars_available ?? null,
