@@ -16,7 +16,10 @@ type LeadDatabasePurchaseKindFilterProps = {
 export function LeadDatabasePurchaseKindFilter({ filters }: LeadDatabasePurchaseKindFilterProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const current = filters.purchaseKind === 'new' || filters.purchaseKind === 'renewal' ? filters.purchaseKind : '';
+  const current =
+    filters.purchaseKind === 'new' || filters.purchaseKind === 'renewal' || filters.purchaseKind === 'returnee'
+      ? filters.purchaseKind
+      : '';
   const [draft, setDraft] = useState(current);
   const isFiltered = Boolean(current);
 
@@ -43,9 +46,12 @@ export function LeadDatabasePurchaseKindFilter({ filters }: LeadDatabasePurchase
         <ShoppingBag className="h-3.5 w-3.5" />
         Purchase{isFiltered ? ' (1)' : ''}
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-4" align="end">
+      <PopoverContent className="w-72 p-4" align="end">
         <p className="text-sm font-semibold text-slate-800">Filter by purchase type</p>
-        <p className="mt-1 text-[11px] text-slate-500">Uses paid checkout product (new vs renewal).</p>
+        <p className="mt-1 text-[11px] text-slate-500">
+          Same classes as revenue: Newbie (first purchase), Renewal, Returnee (returnee_no_sub). Requires a paid date
+          range.
+        </p>
         <div className="mt-3 space-y-1">
           {PURCHASE_KIND_FILTER_OPTIONS.map((option) => (
             <button

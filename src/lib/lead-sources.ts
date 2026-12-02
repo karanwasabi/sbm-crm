@@ -67,8 +67,9 @@ export const PERF_SOURCE_FILTER_OPTIONS: Array<{ id: string; label: string }> = 
   { id: 'other', label: 'Other Leads' },
 ];
 
-export const PURCHASE_KIND_FILTER_OPTIONS: Array<{ id: '' | 'new' | 'renewal'; label: string }> = [
+export const PURCHASE_KIND_FILTER_OPTIONS: Array<{ id: '' | 'new' | 'renewal' | 'returnee'; label: string }> = [
   { id: '', label: 'Any' },
-  { id: 'new', label: 'New' },
+  { id: 'new', label: 'Newbie' },
   { id: 'renewal', label: 'Renewal' },
+  { id: 'returnee', label: 'Returnee' },
 ];

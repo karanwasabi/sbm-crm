@@ -209,11 +209,12 @@ export function LeadDatabaseActiveFilters({ filters, filterOptions, eventOptions
       href: buildLeadDatabaseHref(filters, { converted: '', convertedFrom: '', convertedTo: '' }),
     });
   }
-  if (filters.purchaseKind === 'new' || filters.purchaseKind === 'renewal') {
+  if (filters.purchaseKind === 'new' || filters.purchaseKind === 'renewal' || filters.purchaseKind === 'returnee') {
     chips.push({
       key: 'purchase-kind',
       label: 'Purchase',
-      value: filters.purchaseKind === 'renewal' ? 'Renewal' : 'New',
+      value:
+        filters.purchaseKind === 'returnee' ? 'Returnee' : filters.purchaseKind === 'renewal' ? 'Renewal' : 'Newbie',
       href: buildLeadDatabaseHref(filters, { purchaseKind: '' }),
     });
   }
