@@ -185,8 +185,9 @@ export function classLabel(value: string): string {
       return 'Newbie';
     case 'renewal':
       return 'Renewal';
-    case 'returning':
-      return 'Returning';
+    case 'returnee':
+    case 'returning': // legacy API value before returnee_no_sub mapping
+      return 'Returnee';
     default:
       return value;
   }

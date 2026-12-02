@@ -41,7 +41,8 @@ type RevenueDashboardViewProps = {
 const CLASS_STYLE: Record<string, { color: string; tint: string }> = {
   newbie: { color: '#10B981', tint: '#DCFCE7' },
   renewal: { color: '#5C65CF', tint: '#EEF0FF' },
-  returning: { color: '#8338EC', tint: '#F3E8FF' },
+  returnee: { color: '#8338EC', tint: '#F3E8FF' },
+  returning: { color: '#8338EC', tint: '#F3E8FF' }, // legacy
 };
 
 const SOURCE_STYLE: Record<string, { color: string; tint: string }> = {
@@ -194,7 +195,10 @@ export function RevenueDashboardView({ data, window, loadError = null }: Revenue
 
   const newbie = useMemo(() => classTotals(data, 'newbie'), [data]);
   const renewal = useMemo(() => classTotals(data, 'renewal'), [data]);
-  const returning = useMemo(() => classTotals(data, 'returning'), [data]);
+  const returnee = useMemo(
+    () => sumAmounts(data.split.filter((row) => row.class === 'returnee' || row.class === 'returning')),
+    [data]
+  );
   const collected = useMemo(() => sumAmounts(data.split), [data]);
   const sortedSources = useMemo(
     () => [...data.newbieSources].sort((a, b) => b.amounts.totalPaise - a.amounts.totalPaise),
@@ -223,15 +227,15 @@ export function RevenueDashboardView({ data, window, loadError = null }: Revenue
     {
       label: 'Renewal',
       value: formatInrFromPaise(renewal.totalPaise),
-      sub: `${renewal.studentCount} within 3 months of expiry`,
+      sub: `${renewal.studentCount} existing member${renewal.studentCount === 1 ? '' : 's'}`,
       accent: CLASS_STYLE.renewal.color,
       icon: RefreshCw,
     },
     {
-      label: 'Returning',
-      value: formatInrFromPaise(returning.totalPaise),
-      sub: `${returning.studentCount} after a 3+ month break`,
-      accent: CLASS_STYLE.returning.color,
+      label: 'Returnee',
+      value: formatInrFromPaise(returnee.totalPaise),
+      sub: `${returnee.studentCount} old student${returnee.studentCount === 1 ? '' : 's'} without active sub`,
+      accent: CLASS_STYLE.returnee.color,
       icon: RotateCcw,
     },
     {
