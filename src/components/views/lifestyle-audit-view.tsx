@@ -6,6 +6,7 @@ import {
   cancelLifestyleAuditBookingAction,
   loadLifestyleAuditBookingsAction,
   loadLifestyleAuditReassignOptionsAction,
+  openLifestyleAuditTestBookerAction,
   reassignLifestyleAuditBookingAction,
   saveLifestyleAuditScheduleAction,
   saveLifestyleAuditSettingsAction,
@@ -489,9 +490,31 @@ export function LifestyleAuditView({
               title="Bookings"
               subtitle="Filter confirmed, holds, and outcomes. Mark attendance from here when covering a coach."
               right={
-                <Button type="button" variant="light" onClick={() => refreshBookings()} disabled={pending}>
-                  Refresh
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="light"
+                    disabled={pending}
+                    onClick={() => {
+                      startTransition(async () => {
+                        try {
+                          const { url } = await openLifestyleAuditTestBookerAction();
+                          window.open(url, '_blank', 'noopener,noreferrer');
+                        } catch (error) {
+                          toast({
+                            message: error instanceof Error ? error.message : 'Could not open test booker.',
+                            variant: 'error',
+                          });
+                        }
+                      });
+                    }}
+                  >
+                    Open test booker
+                  </Button>
+                  <Button type="button" variant="light" onClick={() => refreshBookings()} disabled={pending}>
+                    Refresh
+                  </Button>
+                </div>
               }
             />
             <div className="flex flex-wrap items-end gap-3">
@@ -560,6 +583,7 @@ export function LifestyleAuditView({
                       <DataTableCell>
                         <div className="flex flex-col items-start gap-1">
                           <Pill tone={statusTone(b.status)}>{b.status}</Pill>
+                          {b.isTest ? <Pill tone="warn">Test</Pill> : null}
                           {b.outcome ? (
                             <Pill tone={b.outcome === 'attended' ? 'success' : 'danger'}>
                               {b.outcome === 'attended' ? 'Attended' : 'No-show'}

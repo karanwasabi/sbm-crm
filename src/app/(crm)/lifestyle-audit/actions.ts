@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import type { LifestyleAuditBookingOutcome, LifestyleAuditSettingsPatch } from '@/types/lifestyle-audit';
 import {
   cancelLifestyleAuditBooking,
+  createLifestyleAuditTestBookerLink,
   getLifestyleAuditReassignOptions,
   listLifestyleAuditBookings,
   patchLifestyleAuditSettings,
@@ -70,4 +71,8 @@ export async function setLifestyleAuditBookingOutcomeAction(id: string, outcome:
   const result = await setLifestyleAuditBookingOutcome(id, outcome);
   revalidatePath('/lifestyle-audit');
   return result;
+}
+
+export async function openLifestyleAuditTestBookerAction() {
+  return createLifestyleAuditTestBookerLink();
 }

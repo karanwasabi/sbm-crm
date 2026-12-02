@@ -7399,6 +7399,7 @@ type ApiLifestyleAuditBooking = {
   outcome?: 'attended' | 'no_show' | null;
   outcome_marked_at?: string | null;
   reschedule_used_at?: string | null;
+  is_test?: boolean;
 };
 
 function mapLifestyleAuditSettings(
@@ -7458,7 +7459,15 @@ function mapLifestyleAuditBooking(
     outcome: row.outcome ?? null,
     outcomeMarkedAt: row.outcome_marked_at ?? null,
     rescheduleUsedAt: row.reschedule_used_at ?? null,
+    isTest: Boolean(row.is_test),
   };
+}
+
+export async function createLifestyleAuditTestBookerLink(): Promise<{ url: string; expiresAt: string }> {
+  const response = await requireApiFetch('/admin/lifestyle-audit/test-booker-link', { method: 'POST' });
+  if (!response.ok) await parseApiError(response, 'Failed to open Lifestyle Audit test booker.');
+  const payload = (await response.json()) as { url: string; expires_at: string };
+  return { url: payload.url, expiresAt: payload.expires_at };
 }
 
 export async function getLifestyleAuditSchedule(): Promise<import('@/types/lifestyle-audit').LifestyleAuditSchedule> {

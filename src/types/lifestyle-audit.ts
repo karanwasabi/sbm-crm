@@ -86,6 +86,7 @@ export type LifestyleAuditBooking = {
   outcome: LifestyleAuditBookingOutcome | null;
   outcomeMarkedAt: string | null;
   rescheduleUsedAt: string | null;
+  isTest: boolean;
 };
 
 export type LifestyleAuditReassignOption = {
