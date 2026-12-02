@@ -52,6 +52,7 @@ const SOURCE_STYLE: Record<string, { color: string; tint: string }> = {
   old_leads: { color: '#64748B', tint: '#F1F5F9' },
   quad: { color: '#8338EC', tint: '#F3E8FF' },
   seo: { color: '#10B981', tint: '#DCFCE7' },
+  others: { color: '#94A3B8', tint: '#F8FAFC' },
 };
 
 const TABLE_HEAD =

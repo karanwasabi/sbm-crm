@@ -208,6 +208,8 @@ export function sourceLabel(value: string): string {
       return 'Quad';
     case 'seo':
       return 'SEO';
+    case 'others':
+      return 'Others';
     default:
       return value;
   }
