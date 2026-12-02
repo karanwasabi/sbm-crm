@@ -11,7 +11,8 @@ export type AutomationTriggerType =
   | 'referrer_referral_submitted'
   | 'coach_assigned'
   | 'event_signup'
-  | 'star_cashback_completed';
+  | 'star_cashback_completed'
+  | 'referral_converted';
 
 export type AutomationChannel = 'email' | 'whatsapp';
 
@@ -205,6 +206,7 @@ export const TRIGGER_LABELS: Record<AutomationTriggerType, string> = {
   coach_assigned: 'Coach assigned or changed',
   event_signup: 'Event sign-up',
   star_cashback_completed: 'Star cashback reward processed',
+  referral_converted: 'Referral converted (reward)',
 };
 
 export type AutomationRenewalTriggerConfig = {

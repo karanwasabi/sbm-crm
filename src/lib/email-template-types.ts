@@ -32,6 +32,14 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
   { token: '{{referred.last_name}}', label: 'Referred last name' },
   { token: '{{referred.full_name}}', label: 'Referred full name' },
   { token: '{{referred.email}}', label: 'Referred email' },
+  { token: '{{referral.reward_count}}', label: 'Referral reward count (usually 1)' },
+  { token: '{{referral.person_noun}}', label: 'person / people' },
+  { token: '{{referral.person_verb}}', label: 'person is / people are' },
+  { token: '{{referral.month_noun}}', label: 'month / months' },
+  {
+    token: '{{referral.reward_access_until}}',
+    label: 'New membership end date after referral reward',
+  },
   { token: '{{member.program_name}}', label: 'Program name', classifications: ['transactional'] },
   { token: '{{member.cohort_name}}', label: 'Cohort name (e.g. Aug 2026)', classifications: ['transactional'] },
   {
