@@ -49,8 +49,8 @@ export function LeadDatabasePurchaseKindFilter({ filters }: LeadDatabasePurchase
       <PopoverContent className="w-72 p-4" align="end">
         <p className="text-sm font-semibold text-slate-800">Filter by purchase type</p>
         <p className="mt-1 text-[11px] text-slate-500">
-          Same classes as revenue: Newbie (first purchase), Renewal, Returnee (returnee_no_sub). Requires a paid date
-          range.
+          Same classes as revenue: Newbie (first purchase), Renewal, Returnee (returnee_no_sub). Optional Paid date
+          range narrows to that window.
         </p>
         <div className="mt-3 space-y-1">
           {PURCHASE_KIND_FILTER_OPTIONS.map((option) => (

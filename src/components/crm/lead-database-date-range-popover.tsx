@@ -41,7 +41,7 @@ const DATE_RANGE_FIELDS: Record<
     label: 'Paid',
     fromKey: 'paidFrom',
     toKey: 'paidTo',
-    hint: 'Filter by checkout paid date (IST). Same as dashboard purchase drilldown.',
+    hint: 'Filter by checkout paid date (IST). Combine with Purchase for Newbie / Renewal / Returnee.',
     timestamp: true,
   },
   converted: {
