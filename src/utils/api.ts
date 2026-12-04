@@ -1020,10 +1020,16 @@ export async function enrollLeadInAppTrial(leadId: string, input: AppTrialEnroll
   }
 }
 
-export async function offlineEnrollLead(leadId: string, cohortId: string): Promise<OfflineEnrollResult> {
+export type OfflineEnrollDurationMonths = 1 | 3;
+
+export async function offlineEnrollLead(
+  leadId: string,
+  cohortId: string,
+  durationMonths: OfflineEnrollDurationMonths = 3
+): Promise<OfflineEnrollResult> {
   const response = await requireApiFetch(`/admin/leads/${encodeURIComponent(leadId)}/offline-enroll`, {
     method: 'POST',
-    body: JSON.stringify({ cohort_id: cohortId }),
+    body: JSON.stringify({ cohort_id: cohortId, duration_months: durationMonths }),
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -1035,6 +1041,8 @@ export async function offlineEnrollLead(leadId: string, cohortId: string): Promi
     program_name: string;
     invite_sent: boolean;
     stage: string;
+    duration_months?: number;
+    access_until?: string;
   };
   return {
     enrollmentId: row.enrollment_id,

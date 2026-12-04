@@ -15,6 +15,7 @@ import {
 import { formatActivityTimestamp } from '@/lib/datetime-display';
 import { useDisplayTimezone } from '@/hooks/use-display-timezone';
 import type { OfflineEnrollCohort } from '@/types/crm';
+import type { OfflineEnrollDurationMonths } from '@/utils/api';
 
 type OfflineEnrollDialogProps = {
   open: boolean;
@@ -28,6 +29,7 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
   const displayTimezone = useDisplayTimezone();
   const [cohorts, setCohorts] = useState<OfflineEnrollCohort[]>([]);
   const [selectedCohortId, setSelectedCohortId] = useState('');
+  const [durationMonths, setDurationMonths] = useState<OfflineEnrollDurationMonths>(3);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loadingCohorts, startLoadCohorts] = useTransition();
@@ -36,6 +38,7 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
   useEffect(() => {
     if (!open) {
       setSelectedCohortId('');
+      setDurationMonths(3);
       setLoadError(null);
       setSubmitError(null);
       return;
@@ -63,7 +66,7 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
     }
 
     startSubmit(async () => {
-      const result = await offlineEnrollLeadAction(leadId, selectedCohortId);
+      const result = await offlineEnrollLeadAction(leadId, selectedCohortId, durationMonths);
       if (result.error) {
         setSubmitError(result.error);
         return;
@@ -83,7 +86,8 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
           </DialogTitle>
           <DialogDescription className="text-left text-sm text-slate-600">
             Enroll <span className="font-semibold text-slate-800">{leadName}</span> into an upcoming Take Control
-            cohort. Portal access is granted for three months from cohort start; no recurring billing is created.
+            cohort. Grants prepaid newbie months at full monthly enroll rates (not member renewal months). No recurring
+            billing is created.
           </DialogDescription>
         </DialogHeader>
 
@@ -98,31 +102,68 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
           ) : cohorts.length === 0 ? (
             <p className="text-sm text-slate-600">No upcoming Take Control cohorts are open for enrollment.</p>
           ) : (
-            <div className="space-y-2">
-              <label
-                htmlFor="offline-enroll-cohort"
-                className="text-xs font-semibold tracking-wide text-slate-500 uppercase"
-              >
-                Cohort
-              </label>
-              <select
-                id="offline-enroll-cohort"
-                value={selectedCohortId}
-                onChange={(event) => {
-                  setSelectedCohortId(event.target.value);
-                  setSubmitError(null);
-                }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 ring-brand/20 outline-none focus:ring-2"
-              >
-                <option value="">Select cohort…</option>
-                {cohorts.map((cohort) => (
-                  <option key={cohort.id} value={cohort.id}>
-                    {cohort.name} · starts{' '}
-                    {formatActivityTimestamp(`${cohort.startsOn}T00:00:00Z`, displayTimezone).split(',')[0]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <>
+              <div className="space-y-2">
+                <label
+                  htmlFor="offline-enroll-cohort"
+                  className="text-xs font-semibold tracking-wide text-slate-500 uppercase"
+                >
+                  Cohort
+                </label>
+                <select
+                  id="offline-enroll-cohort"
+                  value={selectedCohortId}
+                  onChange={(event) => {
+                    setSelectedCohortId(event.target.value);
+                    setSubmitError(null);
+                  }}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 ring-brand/20 outline-none focus:ring-2"
+                >
+                  <option value="">Select cohort…</option>
+                  {cohorts.map((cohort) => (
+                    <option key={cohort.id} value={cohort.id}>
+                      {cohort.name} · starts{' '}
+                      {formatActivityTimestamp(`${cohort.startsOn}T00:00:00Z`, displayTimezone).split(',')[0]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                  Newbie access duration
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { months: 3 as const, label: '3 months', hint: 'Default' },
+                      { months: 1 as const, label: '1 month', hint: 'Short grant' },
+                    ] as const
+                  ).map((option) => {
+                    const selected = durationMonths === option.months;
+                    return (
+                      <button
+                        key={option.months}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setDurationMonths(option.months);
+                          setSubmitError(null);
+                        }}
+                        className={
+                          selected
+                            ? 'rounded-xl border border-brand bg-brand/5 px-3 py-2.5 text-left ring-2 ring-brand/20'
+                            : 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left hover:border-slate-300'
+                        }
+                      >
+                        <span className="block text-sm font-semibold text-slate-800">{option.label}</span>
+                        <span className="mt-0.5 block text-[11px] text-slate-500">{option.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
           )}
 
           {submitError ? <p className="text-sm text-red-600">{submitError}</p> : null}
