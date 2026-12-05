@@ -2852,7 +2852,12 @@ type ApiCohortMemberResponse = {
   onboarding_completed_at?: string | null;
   coach_user_id?: string | null;
   coach_name?: string | null;
+  date_of_birth?: string | null;
+  age_years?: number | null;
+  meal_preference?: string | null;
   height_cm?: number | null;
+  height_ft?: number | null;
+  height_in?: number | null;
   initial_weight_kg?: number | null;
   bmi?: number | null;
   checkout_product?: string | null;
@@ -2933,7 +2938,12 @@ function mapCohortMember(row: ApiCohortMemberResponse): import('@/types/crm').Co
     onboardingCompletedAt: row.onboarding_completed_at?.trim() || null,
     coachUserId: row.coach_user_id ?? null,
     coachName: row.coach_name ?? null,
+    dateOfBirth: row.date_of_birth?.trim() || null,
+    ageYears: typeof row.age_years === 'number' ? row.age_years : null,
+    mealPreference: row.meal_preference?.trim() || null,
     heightCm: row.height_cm ?? null,
+    heightFt: typeof row.height_ft === 'number' ? row.height_ft : null,
+    heightIn: typeof row.height_in === 'number' ? row.height_in : null,
     initialWeightKg: row.initial_weight_kg ?? null,
     bmi: row.bmi ?? null,
     checkoutProduct: row.checkout_product ?? null,

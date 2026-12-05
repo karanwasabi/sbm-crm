@@ -5,7 +5,7 @@ import {
   cohortMembershipExtendedDisplay,
 } from '@/lib/cohort-membership-display';
 import { formatStarRupees } from '@/lib/star-balance';
-import { SEX_OPTIONS } from '@/types/profile';
+import { MEAL_OPTIONS, SEX_OPTIONS } from '@/types/profile';
 
 const TEXT_NUMFMT = '@';
 const DATE_NUMFMT = 'yyyy-mm-dd hh:mm';
@@ -54,6 +54,18 @@ function parseExportDate(iso: string): Date | string {
 function formatMetric(value: number | null | undefined): string {
   if (value == null || value <= 0) return '';
   return value.toFixed(1);
+}
+
+function mealPreferenceLabel(value: string | null | undefined): string {
+  const trimmed = value?.trim();
+  if (!trimmed) return '';
+  return MEAL_OPTIONS.find((option) => option.value === trimmed)?.label ?? trimmed;
+}
+
+function formatHeightFeetInches(member: CohortMember): string {
+  if (member.heightFt == null || member.heightIn == null) return '';
+  if (member.heightFt <= 0 && member.heightIn <= 0) return '';
+  return `${member.heightFt}' ${member.heightIn}"`;
 }
 
 const BASE_EXPORT_COLUMNS: ExportColumn[] = [
@@ -121,6 +133,34 @@ const BASE_EXPORT_COLUMNS: ExportColumn[] = [
 
 const BODY_METRIC_EXPORT_COLUMNS: ExportColumn[] = [
   {
+    header: 'Age',
+    key: 'ageYears',
+    width: 8,
+    kind: 'text',
+    value: (m) => (m.ageYears != null && m.ageYears >= 0 ? String(m.ageYears) : ''),
+  },
+  {
+    header: 'Height (ft)',
+    key: 'heightFt',
+    width: 12,
+    kind: 'text',
+    value: (m) => (m.heightFt != null ? String(m.heightFt) : ''),
+  },
+  {
+    header: 'Height (in)',
+    key: 'heightIn',
+    width: 12,
+    kind: 'text',
+    value: (m) => (m.heightIn != null ? String(m.heightIn) : ''),
+  },
+  {
+    header: 'Height',
+    key: 'heightFeetInches',
+    width: 12,
+    kind: 'text',
+    value: formatHeightFeetInches,
+  },
+  {
     header: 'Initial weight (kg)',
     key: 'initialWeightKg',
     width: 18,
@@ -128,18 +168,18 @@ const BODY_METRIC_EXPORT_COLUMNS: ExportColumn[] = [
     value: (m) => formatMetric(m.initialWeightKg),
   },
   {
-    header: 'Height (cm)',
-    key: 'heightCm',
-    width: 14,
-    kind: 'text',
-    value: (m) => formatMetric(m.heightCm),
-  },
-  {
     header: 'BMI',
     key: 'bmi',
     width: 10,
     kind: 'text',
     value: (m) => formatMetric(m.bmi),
+  },
+  {
+    header: 'Meal preference',
+    key: 'mealPreference',
+    width: 20,
+    kind: 'text',
+    value: (m) => mealPreferenceLabel(m.mealPreference),
   },
 ];
 

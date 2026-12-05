@@ -753,7 +753,12 @@ export type CohortMember = {
   coachUserId?: string | null;
   coachName?: string | null;
   /** Superadmin-only body metrics from member profile. */
+  dateOfBirth?: string | null;
+  ageYears?: number | null;
+  mealPreference?: string | null;
   heightCm?: number | null;
+  heightFt?: number | null;
+  heightIn?: number | null;
   initialWeightKg?: number | null;
   bmi?: number | null;
   checkoutProduct?: string | null;

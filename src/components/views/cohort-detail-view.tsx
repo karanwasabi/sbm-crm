@@ -94,7 +94,7 @@ import { isTrialCohortDetail, partitionTrialMembers } from '@/lib/trial-cohort-d
 import { useDebouncedSearchInput } from '@/hooks/use-debounced-search-input';
 import { cn } from '@/lib/cn';
 import type { CohortDetail, CohortMember, CohortSummary } from '@/types/crm';
-import { SEX_OPTIONS } from '@/types/profile';
+import { MEAL_OPTIONS, SEX_OPTIONS } from '@/types/profile';
 import type { EmailTemplate, StaffMember, WhatsAppTemplate } from '@/utils/api';
 
 type CohortDetailViewProps = {
@@ -149,6 +149,18 @@ function formatBodyMetric(value: number | null | undefined, suffix: string): str
   return `${value.toFixed(1)} ${suffix}`;
 }
 
+function formatHeightFeetInches(member: CohortMember): string {
+  if (member.heightFt == null || member.heightIn == null) return '—';
+  if (member.heightFt <= 0 && member.heightIn <= 0) return '—';
+  return `${member.heightFt}' ${member.heightIn}"`;
+}
+
+function mealPreferenceDisplay(member: CohortMember): string {
+  const value = member.mealPreference?.trim();
+  if (!value) return '';
+  return MEAL_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
 function countryDisplay(member: CohortMember): string {
   return member.countryName.trim() || member.countryCode.trim();
 }
@@ -183,9 +195,11 @@ function MemberTableColGroup({ withActions, showBodyMetrics }: { withActions: bo
       <col style={{ minWidth: 120 }} />
       {showBodyMetrics ? (
         <>
-          <col style={{ minWidth: 110 }} />
-          <col style={{ minWidth: 90 }} />
           <col style={{ minWidth: 72 }} />
+          <col style={{ minWidth: 100 }} />
+          <col style={{ minWidth: 110 }} />
+          <col style={{ minWidth: 72 }} />
+          <col style={{ minWidth: 140 }} />
         </>
       ) : null}
       {withActions ? <col style={{ minWidth: 48 }} /> : null}
@@ -417,7 +431,7 @@ function MemberTable({
   coachTones: Map<string, (typeof COACH_PILL_TONES)[number]>;
   showBodyMetrics?: boolean;
 }) {
-  const columnCount = 15 + (showBodyMetrics ? 3 : 0) + (transferColumn ? 1 : 0);
+  const columnCount = 15 + (showBodyMetrics ? 5 : 0) + (transferColumn ? 1 : 0);
   const rowIds = rows.map((row) => row.enrollmentId);
   const allSelected = rowIds.length > 0 && rowIds.every((id) => selectedIds.has(id));
 
@@ -651,9 +665,11 @@ function MemberTable({
                 </DataTableHeaderCell>
                 {showBodyMetrics ? (
                   <>
-                    <DataTableHeaderCell>Initial weight</DataTableHeaderCell>
+                    <DataTableHeaderCell>Age</DataTableHeaderCell>
                     <DataTableHeaderCell>Height</DataTableHeaderCell>
+                    <DataTableHeaderCell>Initial weight</DataTableHeaderCell>
                     <DataTableHeaderCell>BMI</DataTableHeaderCell>
+                    <DataTableHeaderCell>Meal preference</DataTableHeaderCell>
                   </>
                 ) : null}
                 {transferColumn ? <DataTableHeaderCell className="text-right">{'\u00a0'}</DataTableHeaderCell> : null}
@@ -749,13 +765,19 @@ function MemberTable({
                       {showBodyMetrics ? (
                         <>
                           <DataTableCell className="text-slate-600 tabular-nums">
+                            {member.ageYears != null && member.ageYears >= 0 ? member.ageYears : '—'}
+                          </DataTableCell>
+                          <DataTableCell className="text-slate-600 tabular-nums">
+                            {formatHeightFeetInches(member)}
+                          </DataTableCell>
+                          <DataTableCell className="text-slate-600 tabular-nums">
                             {formatBodyMetric(member.initialWeightKg, 'kg')}
                           </DataTableCell>
                           <DataTableCell className="text-slate-600 tabular-nums">
-                            {formatBodyMetric(member.heightCm, 'cm')}
-                          </DataTableCell>
-                          <DataTableCell className="text-slate-600 tabular-nums">
                             {member.bmi != null && member.bmi > 0 ? member.bmi.toFixed(1) : '—'}
+                          </DataTableCell>
+                          <DataTableCell className="text-slate-600">
+                            {displayOrDash(mealPreferenceDisplay(member))}
                           </DataTableCell>
                         </>
                       ) : null}
