@@ -16,6 +16,11 @@ export type LifestyleAuditSettings = {
   advanceReminderWhatsappTemplateId: string | null;
   missedCallEmailTemplateId: string | null;
   missedCallWhatsappTemplateId: string | null;
+  day3WhatsappTemplateId: string | null;
+  day7EmailTemplateId: string | null;
+  day7WhatsappTemplateId: string | null;
+  day8EmailTemplateId: string | null;
+  day8WhatsappTemplateId: string | null;
   updatedAt?: string;
 };
 
@@ -29,7 +34,12 @@ export type LifestyleAuditTemplateField =
   | 'advanceReminderEmailTemplateId'
   | 'advanceReminderWhatsappTemplateId'
   | 'missedCallEmailTemplateId'
-  | 'missedCallWhatsappTemplateId';
+  | 'missedCallWhatsappTemplateId'
+  | 'day3WhatsappTemplateId'
+  | 'day7EmailTemplateId'
+  | 'day7WhatsappTemplateId'
+  | 'day8EmailTemplateId'
+  | 'day8WhatsappTemplateId';
 
 export type LifestyleAuditSettingsPatch = Partial<Record<LifestyleAuditTemplateField, string | null>> & {
   minLeadHours?: number;

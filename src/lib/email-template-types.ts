@@ -105,6 +105,8 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
   { token: '{{booking.reschedule_deadline}}', label: 'LA reschedule deadline label' },
   { token: '{{booking.reschedule_url}}', label: 'LA reschedule URL (full)' },
   { token: '{{booking.resume_url}}', label: 'LA resume unpaid booking URL (full)' },
+  { token: '{{booking.credit_expiry}}', label: 'LA ₹750 credit expiry date' },
+  { token: '{{booking.program_url}}', label: 'LA Take Control programme URL' },
   {
     token: '{{booking.reschedule_path}}',
     label: 'LA reschedule path suffix for WhatsApp URL buttons (reschedule?token=…)',

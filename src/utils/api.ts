@@ -7366,6 +7366,11 @@ type ApiLifestyleAuditSettings = {
   advance_reminder_whatsapp_template_id?: string | null;
   missed_call_email_template_id?: string | null;
   missed_call_whatsapp_template_id?: string | null;
+  day3_whatsapp_template_id?: string | null;
+  day7_email_template_id?: string | null;
+  day7_whatsapp_template_id?: string | null;
+  day8_email_template_id?: string | null;
+  day8_whatsapp_template_id?: string | null;
   updated_at?: string;
 };
 
@@ -7441,6 +7446,11 @@ function mapLifestyleAuditSettings(
     advanceReminderWhatsappTemplateId: row.advance_reminder_whatsapp_template_id ?? null,
     missedCallEmailTemplateId: row.missed_call_email_template_id ?? null,
     missedCallWhatsappTemplateId: row.missed_call_whatsapp_template_id ?? null,
+    day3WhatsappTemplateId: row.day3_whatsapp_template_id ?? null,
+    day7EmailTemplateId: row.day7_email_template_id ?? null,
+    day7WhatsappTemplateId: row.day7_whatsapp_template_id ?? null,
+    day8EmailTemplateId: row.day8_email_template_id ?? null,
+    day8WhatsappTemplateId: row.day8_whatsapp_template_id ?? null,
     updatedAt: row.updated_at,
   };
 }
@@ -7548,6 +7558,11 @@ const LIFESTYLE_AUDIT_TEMPLATE_FIELDS: Record<import('@/types/lifestyle-audit').
   advanceReminderWhatsappTemplateId: 'advance_reminder_whatsapp_template_id',
   missedCallEmailTemplateId: 'missed_call_email_template_id',
   missedCallWhatsappTemplateId: 'missed_call_whatsapp_template_id',
+  day3WhatsappTemplateId: 'day3_whatsapp_template_id',
+  day7EmailTemplateId: 'day7_email_template_id',
+  day7WhatsappTemplateId: 'day7_whatsapp_template_id',
+  day8EmailTemplateId: 'day8_email_template_id',
+  day8WhatsappTemplateId: 'day8_whatsapp_template_id',
 };
 
 export async function patchLifestyleAuditSettings(

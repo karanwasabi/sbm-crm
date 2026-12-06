@@ -137,8 +137,8 @@ type JourneyRow = {
   key: string;
   label: string;
   description: string;
-  emailField: LifestyleAuditTemplateField;
-  whatsappField: LifestyleAuditTemplateField;
+  emailField?: LifestyleAuditTemplateField;
+  whatsappField?: LifestyleAuditTemplateField;
 };
 
 const JOURNEY_ROWS: JourneyRow[] = [
@@ -177,13 +177,33 @@ const JOURNEY_ROWS: JourneyRow[] = [
     emailField: 'missedCallEmailTemplateId',
     whatsappField: 'missedCallWhatsappTemplateId',
   },
+  {
+    key: 'day3',
+    label: 'Day 3 check-in',
+    description: 'WhatsApp only, three days after the call is marked attended (auto or coach).',
+    whatsappField: 'day3WhatsappTemplateId',
+  },
+  {
+    key: 'day7',
+    label: 'Day 7 progress',
+    description: 'Marketing follow-up seven days after attended, skipped if they already joined.',
+    emailField: 'day7EmailTemplateId',
+    whatsappField: 'day7WhatsappTemplateId',
+  },
+  {
+    key: 'day8',
+    label: 'Day 8 credit expiry',
+    description: 'Credit reminder eight days after attended (₹750 valid 10 days). Skipped if joined.',
+    emailField: 'day8EmailTemplateId',
+    whatsappField: 'day8WhatsappTemplateId',
+  },
 ];
 
 function templateSelections(settings: LifestyleAuditSettings): Record<LifestyleAuditTemplateField, string> {
   const out = {} as Record<LifestyleAuditTemplateField, string>;
   for (const row of JOURNEY_ROWS) {
-    out[row.emailField] = settings[row.emailField] ?? '';
-    out[row.whatsappField] = settings[row.whatsappField] ?? '';
+    if (row.emailField) out[row.emailField] = settings[row.emailField] ?? '';
+    if (row.whatsappField) out[row.whatsappField] = settings[row.whatsappField] ?? '';
   }
   return out;
 }
@@ -337,11 +357,11 @@ export function LifestyleAuditView({
     });
   };
 
-  const markOutcome = (id: string, outcome: 'attended' | 'no_show') => {
+  const markNoShow = (id: string) => {
     startTransition(async () => {
       try {
-        await setLifestyleAuditBookingOutcomeAction(id, outcome);
-        toast({ message: outcome === 'attended' ? 'Marked attended.' : 'Marked no-show.', variant: 'success' });
+        await setLifestyleAuditBookingOutcomeAction(id, 'no_show');
+        toast({ message: 'Marked no-show.', variant: 'success' });
         refreshBookings();
       } catch (error) {
         toast({
@@ -488,7 +508,7 @@ export function LifestyleAuditView({
           <Card>
             <SectionHead
               title="Bookings"
-              subtitle="Filter confirmed, holds, and outcomes. Mark attendance from here when covering a coach."
+              subtitle="Filter confirmed, holds, and outcomes. Calls auto-mark attended after the slot; mark no-shows here when needed."
               right={
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -634,27 +654,12 @@ export function LifestyleAuditView({
                               Change coach
                             </Button>
                           )}
-                          {b.status === 'confirmed' && !b.outcome ? (
-                            <>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                disabled={pending}
-                                onClick={() => markOutcome(b.id, 'attended')}
-                              >
-                                Mark attended
-                              </Button>
-                              {isPastStart(b) ? (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  disabled={pending}
-                                  onClick={() => markOutcome(b.id, 'no_show')}
-                                >
-                                  Mark no-show
-                                </Button>
-                              ) : null}
-                            </>
+                          {b.status === 'confirmed' &&
+                          isPastStart(b) &&
+                          (b.outcome == null || b.outcome === 'attended') ? (
+                            <Button type="button" variant="ghost" disabled={pending} onClick={() => markNoShow(b.id)}>
+                              {b.outcome === 'attended' ? 'Override as no-show' : 'Mark no-show'}
+                            </Button>
                           ) : null}
                           {canRetryCalendarSync(b) ? (
                             <Button
@@ -805,7 +810,8 @@ export function LifestyleAuditView({
             />
             <p className="mb-4 text-xs text-slate-500">
               Useful tokens: {'{{booking.date}}'}, {'{{booking.time}}'}, {'{{booking.meet_link}}'},{' '}
-              {'{{booking.reschedule_url}}'}, {'{{booking.resume_path}}'}, {'{{coach.first_name}}'}.
+              {'{{booking.reschedule_url}}'}, {'{{booking.credit_expiry}}'}, {'{{booking.program_url}}'},{' '}
+              {'{{coach.first_name}}'}. Calls auto-mark attended after the slot ends; only mark no-shows here.
             </p>
             <div className="flex flex-col gap-3">
               {JOURNEY_ROWS.map((row) => (
@@ -813,20 +819,26 @@ export function LifestyleAuditView({
                   <div className="text-sm font-semibold text-slate-800">{row.label}</div>
                   <p className="mt-0.5 mb-3 text-xs text-slate-500">{row.description}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Email template">
-                      <SearchableSelect
-                        value={templateIds[row.emailField]}
-                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.emailField]: value }))}
-                        options={emailTemplateOptions}
-                      />
-                    </Field>
-                    <Field label="WhatsApp template">
-                      <SearchableSelect
-                        value={templateIds[row.whatsappField]}
-                        onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.whatsappField]: value }))}
-                        options={whatsappTemplateOptions}
-                      />
-                    </Field>
+                    {row.emailField ? (
+                      <Field label="Email template">
+                        <SearchableSelect
+                          value={templateIds[row.emailField]}
+                          onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.emailField!]: value }))}
+                          options={emailTemplateOptions}
+                        />
+                      </Field>
+                    ) : (
+                      <p className="text-xs text-slate-400 sm:col-span-1">No email for this step.</p>
+                    )}
+                    {row.whatsappField ? (
+                      <Field label="WhatsApp template">
+                        <SearchableSelect
+                          value={templateIds[row.whatsappField]}
+                          onChange={(value) => setTemplateIds((prev) => ({ ...prev, [row.whatsappField!]: value }))}
+                          options={whatsappTemplateOptions}
+                        />
+                      </Field>
+                    ) : null}
                   </div>
                 </div>
               ))}

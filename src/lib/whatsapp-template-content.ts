@@ -36,6 +36,8 @@ export type WhatsAppLeadField =
   | 'booking_reschedule_deadline'
   | 'booking_reschedule_url'
   | 'booking_resume_url'
+  | 'booking_credit_expiry'
+  | 'booking_program_url'
   | 'booking_reschedule_path'
   | 'booking_resume_path';
 
@@ -188,6 +190,18 @@ export const WHATSAPP_VARIABLE_CATALOG: {
     insertLabel: 'Resume URL',
   },
   {
+    field: 'booking_credit_expiry',
+    token: '{{booking_credit_expiry}}',
+    label: 'LA — ₹750 credit expiry date',
+    insertLabel: 'Credit expiry',
+  },
+  {
+    field: 'booking_program_url',
+    token: '{{booking_program_url}}',
+    label: 'LA — Take Control programme URL',
+    insertLabel: 'Programme URL',
+  },
+  {
     field: 'booking_reschedule_path',
     token: '{{booking_reschedule_path}}',
     label: 'LA — reschedule path for Meta URL button (host fixed)',
@@ -282,6 +296,8 @@ export function defaultVariableExample(variableName: string, leadField: WhatsApp
   if (leadField === 'booking_reschedule_deadline') return '4 Dec 2026, 10:30 AM IST';
   if (leadField === 'booking_reschedule_url') return 'https://call.slowburnmethod.in/reschedule?token=preview';
   if (leadField === 'booking_resume_url') return 'https://call.slowburnmethod.in/resume?token=preview';
+  if (leadField === 'booking_credit_expiry') return '15th of December, 2026';
+  if (leadField === 'booking_program_url') return 'https://slowburnmethod.in/take-control';
   if (leadField === 'booking_reschedule_path') return 'reschedule?token=preview';
   if (leadField === 'booking_resume_path') return 'resume?token=preview';
   if (leadField === 'coach_first_name') return 'Arul';
