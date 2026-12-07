@@ -611,11 +611,7 @@ export function RevenueDashboardView({ data, window, loadError = null }: Revenue
           </div>
         </SectionCard>
 
-        <SectionCard
-          title="Refunds & failures"
-          subtitle="Excluded from collections · offline refunds show count only"
-          accent="#F43F5E"
-        >
+        <SectionCard title="Refunds & failures" subtitle="Excluded from collections" accent="#F43F5E">
           <div className="space-y-3 p-4 lg:p-5">
             {failTotal > 0 ? (
               <div className="flex items-center gap-2 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-700">
@@ -636,7 +632,11 @@ export function RevenueDashboardView({ data, window, loadError = null }: Revenue
                 count={data.failures.failedChargesCount}
                 paise={data.failures.failedChargesPaise}
               />
-              <FailCard label="Offline refunds" count={data.failures.offlineRefundsCount} />
+              <FailCard
+                label="Offline refunds"
+                count={data.failures.offlineRefundsCount}
+                paise={data.failures.offlineRefundsPaise}
+              />
               <FailCard label="Failed payment events" count={data.failures.paymentFailedEventsCount} />
             </div>
           </div>

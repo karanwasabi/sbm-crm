@@ -48,6 +48,7 @@ export type RevenueFailuresBlock = {
   failedChargesCount: number;
   failedChargesPaise: number;
   offlineRefundsCount: number;
+  offlineRefundsPaise: number;
   paymentFailedEventsCount: number;
 };
 
@@ -97,6 +98,7 @@ export const EMPTY_REVENUE_ANALYTICS: RevenueAnalytics = {
     failedChargesCount: 0,
     failedChargesPaise: 0,
     offlineRefundsCount: 0,
+    offlineRefundsPaise: 0,
     paymentFailedEventsCount: 0,
   },
 };
@@ -174,6 +176,7 @@ export function mapRevenueAnalytics(payload: Record<string, unknown>): RevenueAn
       failedChargesCount: Number(failures.failed_charges_count ?? 0),
       failedChargesPaise: Number(failures.failed_charges_paise ?? 0),
       offlineRefundsCount: Number(failures.offline_refunds_count ?? 0),
+      offlineRefundsPaise: Number(failures.offline_refunds_paise ?? 0),
       paymentFailedEventsCount: Number(failures.payment_failed_events_count ?? 0),
     },
   };

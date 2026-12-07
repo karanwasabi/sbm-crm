@@ -144,7 +144,7 @@ export async function downloadRevenueXlsx(data: RevenueAnalytics, students: Reve
   fails.addRow({
     metric: 'Offline refunds',
     count: data.failures.offlineRefundsCount,
-    amount: '',
+    amount: formatInrFromPaise(data.failures.offlineRefundsPaise),
   });
   fails.addRow({
     metric: 'Failed payment events',
