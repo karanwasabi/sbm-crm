@@ -166,4 +166,19 @@ describe('buildWhatsAppTemplateContent dynamic buttons', () => {
     expect(variable?.leadField).toBe('booking_resume_path');
     expect(variable?.example).toBe('resume?token=preview');
   });
+
+  it('hydrates lead field from param mappings over content examples', () => {
+    const content = {
+      body: {
+        text: 'Hi {{1}}, welcome back.',
+        params: [{ name: '1', example: 'Ravi' }],
+      },
+    };
+    const parsed = parseWhatsAppTemplateContent(content, undefined, [
+      { paramName: '1', leadField: 'first_name', defaultValue: 'Ravi' },
+    ]);
+    const variable = parsed.variables.find((item) => item.name === '1');
+    expect(variable?.leadField).toBe('first_name');
+    expect(variable?.example).toBe('Ravi');
+  });
 });

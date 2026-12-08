@@ -24,7 +24,11 @@ type SendWhatsAppDialogProps = {
 
 function customParamDefaults(template: WhatsAppTemplate | undefined): Record<string, string> {
   if (!template) return {};
-  const form = parseWhatsAppTemplateContent(template.content ?? template.liveContent, template.runtimeParams);
+  const form = parseWhatsAppTemplateContent(
+    template.content ?? template.liveContent,
+    template.runtimeParams,
+    template.paramMappings
+  );
   const out: Record<string, string> = {};
   for (const variable of form.variables) {
     if (variable.leadField) continue;

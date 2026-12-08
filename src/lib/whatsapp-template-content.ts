@@ -485,10 +485,55 @@ export function emptyWhatsAppTemplateFormContent(): WhatsAppTemplateFormContent 
   };
 }
 
-export function parseWhatsAppTemplateContent(content: unknown, runtimeParams?: unknown): WhatsAppTemplateFormContent {
+export type WhatsAppParamMappingInput = {
+  paramName: string;
+  leadField?: string;
+  defaultValue?: string;
+};
+
+/** Overlay saved param mappings onto parsed variables (source of truth for active templates). */
+export function applyWhatsAppParamMappings(
+  form: WhatsAppTemplateFormContent,
+  mappings?: WhatsAppParamMappingInput[] | null
+): WhatsAppTemplateFormContent {
+  if (!mappings?.length) return form;
+
+  const byName = new Map(
+    mappings
+      .filter((mapping) => mapping.paramName.trim())
+      .map((mapping) => [mapping.paramName.trim(), mapping] as const)
+  );
+  if (byName.size === 0) return form;
+
+  return {
+    ...form,
+    variables: form.variables.map((variable) => {
+      const mapping = byName.get(variable.name);
+      if (!mapping) return variable;
+
+      const rawField = typeof mapping.leadField === 'string' ? mapping.leadField.trim() : '';
+      const leadField = (
+        WHATSAPP_LEAD_FIELD_OPTIONS.some((option) => option.value === rawField) ? rawField : ''
+      ) as WhatsAppLeadField;
+      const defaultValue = typeof mapping.defaultValue === 'string' ? mapping.defaultValue : '';
+
+      return {
+        ...variable,
+        leadField,
+        example: defaultValue || variable.example,
+      };
+    }),
+  };
+}
+
+export function parseWhatsAppTemplateContent(
+  content: unknown,
+  runtimeParams?: unknown,
+  paramMappings?: WhatsAppParamMappingInput[] | null
+): WhatsAppTemplateFormContent {
   const form = emptyWhatsAppTemplateFormContent();
   const record = asRecord(content);
-  if (!record) return form;
+  if (!record) return applyWhatsAppParamMappings(form, paramMappings);
 
   if (typeof record.description === 'string') {
     form.description = record.description;
@@ -559,7 +604,7 @@ export function parseWhatsAppTemplateContent(content: unknown, runtimeParams?: u
   }
   form.variables = mergeVariablesFromForm({ ...form, variables }, variables);
 
-  return form;
+  return applyWhatsAppParamMappings(form, paramMappings);
 }
 
 function buildParamField(leadField: WhatsAppLeadField): Record<string, string> | undefined {

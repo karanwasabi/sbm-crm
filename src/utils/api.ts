@@ -4499,6 +4499,12 @@ export type WhatsAppAccountsPayload = {
   accountLocked: boolean;
 };
 
+export type WhatsAppTemplateParamMapping = {
+  paramName: string;
+  leadField: string;
+  defaultValue: string;
+};
+
 export type WhatsAppTemplate = {
   id: string;
   accountId?: string;
@@ -4511,6 +4517,7 @@ export type WhatsAppTemplate = {
   runtimeParams: unknown;
   content: unknown;
   liveContent?: unknown | null;
+  paramMappings?: WhatsAppTemplateParamMapping[];
   rating?: string;
   lastSyncedAt?: string | null;
   createdAt: string;
@@ -4555,6 +4562,11 @@ function mapWhatsAppTemplate(row: {
   runtime_params?: unknown;
   content?: unknown;
   live_content?: unknown;
+  param_mappings?: Array<{
+    param_name?: string;
+    lead_field?: string;
+    default_value?: string;
+  }>;
   rating?: string;
   last_synced_at?: string | null;
   created_at: string;
@@ -4572,6 +4584,13 @@ function mapWhatsAppTemplate(row: {
     runtimeParams: row.runtime_params ?? [],
     content: row.content ?? {},
     liveContent: row.live_content ?? null,
+    paramMappings: (row.param_mappings ?? [])
+      .filter((mapping) => typeof mapping.param_name === 'string' && mapping.param_name.trim())
+      .map((mapping) => ({
+        paramName: mapping.param_name!.trim(),
+        leadField: typeof mapping.lead_field === 'string' ? mapping.lead_field.trim() : '',
+        defaultValue: typeof mapping.default_value === 'string' ? mapping.default_value : '',
+      })),
     rating: row.rating,
     lastSyncedAt: row.last_synced_at ?? null,
     createdAt: row.created_at,

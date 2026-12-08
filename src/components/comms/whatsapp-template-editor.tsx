@@ -106,7 +106,7 @@ export function WhatsAppTemplateEditor({
   const [language, setLanguage] = useState(template?.language ?? 'en');
   const [purpose, setPurpose] = useState<WhatsAppTemplatePurpose>(template?.purpose ?? 'individual');
   const [form, setForm] = useState<WhatsAppTemplateFormContent>(() =>
-    parseWhatsAppTemplateContent(template?.content, template?.runtimeParams)
+    parseWhatsAppTemplateContent(template?.content, template?.runtimeParams, template?.paramMappings)
   );
   const [status, setStatus] = useState(template?.status ?? 'draft');
   const [testPhone, setTestPhone] = useState('');
