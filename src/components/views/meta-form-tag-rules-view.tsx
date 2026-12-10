@@ -195,17 +195,17 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
                         disabled={pending}
                         onClick={() => (editing ? setEditingId(null) : startEdit(rule))}
                       >
                         {editing ? 'Cancel' : 'Edit'}
                       </Button>
-                      <Button variant="secondary" size="sm" disabled={pending} onClick={() => backfillRule(rule)}>
+                      <Button variant="ghost" size="sm" disabled={pending} onClick={() => backfillRule(rule)}>
                         Backfill
                       </Button>
-                      <Button variant="secondary" size="sm" disabled={pending} onClick={() => removeRule(rule)}>
+                      <Button variant="ghost" size="sm" disabled={pending} onClick={() => removeRule(rule)}>
                         Delete
                       </Button>
                     </div>
