@@ -3851,6 +3851,160 @@ export async function getMetaInboundLeads(limit = 20): Promise<import('@/types/c
   }));
 }
 
+export type MetaLeadFormOption = {
+  id: string;
+  name: string;
+  status?: string;
+  source: 'meta' | 'crm' | string;
+};
+
+export type MetaFormTagRule = {
+  id: string;
+  metaFormId: string;
+  metaFormName: string;
+  extraTags: string[];
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MetaFormTagRuleBackfillResult = {
+  ruleId: string;
+  scanned: number;
+  updated: number;
+  skipped: number;
+};
+
+function mapMetaFormTagRule(row: {
+  id: string;
+  meta_form_id: string;
+  meta_form_name?: string;
+  extra_tags?: string[];
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}): MetaFormTagRule {
+  return {
+    id: row.id,
+    metaFormId: row.meta_form_id,
+    metaFormName: row.meta_form_name ?? '',
+    extraTags: row.extra_tags ?? [],
+    active: row.active,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function listMetaLeadForms(): Promise<MetaLeadFormOption[]> {
+  const response = await requireApiFetch('/admin/meta/lead-forms');
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to load Meta lead forms.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items?: Array<{ id: string; name?: string; status?: string; source?: string }>;
+  };
+  return (payload.items ?? []).map((row) => ({
+    id: row.id,
+    name: row.name ?? '',
+    status: row.status,
+    source: row.source ?? 'crm',
+  }));
+}
+
+export async function listMetaFormTagRules(): Promise<MetaFormTagRule[]> {
+  const response = await requireApiFetch('/admin/meta/form-tag-rules');
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to load Meta form tag rules.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items?: Array<Parameters<typeof mapMetaFormTagRule>[0]>;
+  };
+  return (payload.items ?? []).map(mapMetaFormTagRule);
+}
+
+export async function createMetaFormTagRule(input: {
+  metaFormId: string;
+  metaFormName?: string;
+  extraTags: string[];
+  active?: boolean;
+}): Promise<MetaFormTagRule> {
+  const response = await requireApiFetch('/admin/meta/form-tag-rules', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      meta_form_id: input.metaFormId,
+      meta_form_name: input.metaFormName,
+      extra_tags: input.extraTags,
+      active: input.active ?? true,
+    }),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to create Meta form tag rule.', response.status);
+  }
+  return mapMetaFormTagRule((await response.json()) as Parameters<typeof mapMetaFormTagRule>[0]);
+}
+
+export async function patchMetaFormTagRule(
+  id: string,
+  input: {
+    metaFormId?: string;
+    metaFormName?: string;
+    extraTags?: string[];
+    active?: boolean;
+  }
+): Promise<MetaFormTagRule> {
+  const response = await requireApiFetch(`/admin/meta/form-tag-rules/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      meta_form_id: input.metaFormId,
+      meta_form_name: input.metaFormName,
+      extra_tags: input.extraTags,
+      active: input.active,
+    }),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to update Meta form tag rule.', response.status);
+  }
+  return mapMetaFormTagRule((await response.json()) as Parameters<typeof mapMetaFormTagRule>[0]);
+}
+
+export async function deleteMetaFormTagRule(id: string): Promise<void> {
+  const response = await requireApiFetch(`/admin/meta/form-tag-rules/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to delete Meta form tag rule.', response.status);
+  }
+}
+
+export async function backfillMetaFormTagRule(id: string): Promise<MetaFormTagRuleBackfillResult> {
+  const response = await requireApiFetch(`/admin/meta/form-tag-rules/${encodeURIComponent(id)}/backfill`, {
+    method: 'POST',
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to backfill Meta form tag rule.', response.status);
+  }
+  const payload = (await response.json()) as {
+    rule_id: string;
+    scanned: number;
+    updated: number;
+    skipped: number;
+  };
+  return {
+    ruleId: payload.rule_id,
+    scanned: payload.scanned,
+    updated: payload.updated,
+    skipped: payload.skipped,
+  };
+}
+
 function performanceDaysQuery(days?: PerformanceWindowPreset): string {
   if (days === undefined) {
     return '';

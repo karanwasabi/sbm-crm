@@ -12,6 +12,7 @@ import {
   MessageSquare,
   RefreshCw,
   Settings,
+  Share2,
   Smartphone,
   Tag,
   UserPlus,
@@ -79,6 +80,13 @@ export const CRM_NAV_GROUPS: { label?: string; items: CrmNavItem[] }[] = [
         superadminOnly: true,
       },
       {
+        id: 'meta-form-tags',
+        href: '/meta-form-tags',
+        label: 'Meta form tags',
+        icon: Share2,
+        superadminOnly: true,
+      },
+      {
         id: 'push-notifications',
         href: '/push-notifications',
         label: 'Push notifications',
@@ -123,6 +131,10 @@ export const CRM_PAGES: Record<string, CrmPageMeta> = {
   '/partners': {
     title: 'Partner API',
     subtitle: 'External marketing API keys and purchase webhooks',
+  },
+  '/meta-form-tags': {
+    title: 'Meta form tags',
+    subtitle: 'Extra system tags for Instant Form leads by Meta form ID',
   },
   '/push-notifications': {
     title: 'Push notifications',
