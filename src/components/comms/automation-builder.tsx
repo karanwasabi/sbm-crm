@@ -13,7 +13,7 @@ import {
   type Edge,
   type Node,
 } from '@xyflow/react';
-import { Trash2 } from 'lucide-react';
+import { Copy, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { EmailTemplate, Automation, StaffMember, WhatsAppTemplate } from '@/utils/api';
@@ -63,6 +63,7 @@ import {
   archiveAutomationAction,
   deactivateAutomationAction,
   deleteAutomationAction,
+  duplicateAutomationAction,
   saveAutomationAction,
   validateAutomationAction,
 } from '@/app/(crm)/communications/actions';
@@ -81,6 +82,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { SectionHead } from '@/components/ui/section-head';
 import { TextInput } from '@/components/ui/text-input';
 import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/components/ui/toast';
 import { tagSlugToLabel } from '@/lib/lead-tags';
 import type { TagSuggestion } from '@/types/crm';
 import { MANUAL_LEAD_SOURCE_OPTIONS } from '@/types/crm';
@@ -290,6 +292,7 @@ export function AutomationBuilder({
   cohortNames = [],
 }: AutomationBuilderProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const allTemplates: BuilderTemplate[] = useMemo(
     () => [
       ...emailTemplates.map((template) => ({ id: template.id, name: template.name })),
@@ -787,6 +790,28 @@ export function AutomationBuilder({
         </div>
         <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-[480px]">
           <Pill tone={automationStatusPillTone(status)}>{automationStatusLabel(status)}</Pill>
+          {automation?.id ? (
+            <Button
+              variant="light"
+              size="sm"
+              disabled={isPending}
+              leftIcon={<Copy className="h-4 w-4" />}
+              onClick={() => {
+                startTransition(async () => {
+                  const result = await duplicateAutomationAction(automation.id);
+                  if (result.error || !result.automation) {
+                    toast({ message: result.error ?? 'Failed to duplicate workflow.', variant: 'error' });
+                    return;
+                  }
+                  toast({ message: `Draft created: ${result.automation.name}`, variant: 'success' });
+                  router.push(commsAutomationHref(result.automation.id));
+                });
+              }}
+              className="min-w-[140px] justify-center"
+            >
+              Duplicate
+            </Button>
+          ) : null}
           {!isArchived ? (
             <Button
               variant="light"

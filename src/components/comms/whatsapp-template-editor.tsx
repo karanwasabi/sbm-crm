@@ -1,12 +1,13 @@
 'use client';
 
-import { Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { WhatsAppIcon } from '@/components/icons/whatsapp-icon';
 import {
   activateWhatsAppTemplateAction,
   deactivateWhatsAppTemplateAction,
+  duplicateWhatsAppTemplateAction,
   saveWhatsAppTemplateAction,
   saveWhatsAppTemplateParamMappingsAction,
   sendWhatsAppTemplateTestAction,
@@ -21,7 +22,8 @@ import { Pill } from '@/components/ui/pill';
 import { SectionHead } from '@/components/ui/section-head';
 import { TextInput } from '@/components/ui/text-input';
 import { Textarea } from '@/components/ui/textarea';
-import { commsTabHref } from '@/lib/comms-channel';
+import { useToast } from '@/components/ui/toast';
+import { commsTabHref, commsTemplateHref } from '@/lib/comms-channel';
 import {
   WHATSAPP_INSERT_VARIABLE_OPTIONS,
   WHATSAPP_LEAD_FIELD_OPTIONS,
@@ -99,6 +101,7 @@ export function WhatsAppTemplateEditor({
   managementEnabled = true,
 }: WhatsAppTemplateEditorProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [name, setName] = useState(() => normalizeWhatsAppTemplateName(template?.name ?? ''));
@@ -356,7 +359,7 @@ export function WhatsAppTemplateEditor({
       {!canEditContent && !readOnly ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           This template is <strong>{whatsAppTemplateStatusLabel(status)}</strong>. Message content is read-only here.
-          Deactivate the template in Convonite to edit, or duplicate it as a new draft.
+          Deactivate the template in Convonite to edit, or use Duplicate to open a new draft.
         </p>
       ) : null}
 
@@ -642,6 +645,30 @@ export function WhatsAppTemplateEditor({
                 ) : null}
                 {template?.id ? (
                   <>
+                    <Button
+                      variant="light"
+                      leftIcon={<Copy className="h-4 w-4" />}
+                      loading={isPending}
+                      onClick={() => {
+                        startTransition(async () => {
+                          setError(null);
+                          setMessage(null);
+                          const result = await duplicateWhatsAppTemplateAction(template.id);
+                          if (result.error || !result.template) {
+                            setError(result.error ?? 'Failed to duplicate template.');
+                            toast({
+                              message: result.error ?? 'Failed to duplicate template.',
+                              variant: 'error',
+                            });
+                            return;
+                          }
+                          toast({ message: `Draft created: ${result.template.name}`, variant: 'success' });
+                          router.push(commsTemplateHref('whatsapp', result.template.id));
+                        });
+                      }}
+                    >
+                      Duplicate
+                    </Button>
                     {status === 'draft' || status === 'rejected' ? (
                       <Button variant="light" loading={isPending} onClick={() => runLifecycleAction('submit')}>
                         Submit for review

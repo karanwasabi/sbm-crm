@@ -2,7 +2,19 @@
 
 import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutGrid, Archive, Monitor, Palette, Redo2, Save, Settings, Smartphone, Tablet, Undo2 } from 'lucide-react';
+import {
+  LayoutGrid,
+  Archive,
+  Copy,
+  Monitor,
+  Palette,
+  Redo2,
+  Save,
+  Settings,
+  Smartphone,
+  Tablet,
+  Undo2,
+} from 'lucide-react';
 import type { Editor } from 'grapesjs';
 import grapesjs from 'grapesjs';
 import grapesjsMjml from 'grapesjs-mjml';
@@ -16,7 +28,8 @@ import { Card } from '@/components/ui/card';
 import { Pill } from '@/components/ui/pill';
 import { SectionHead } from '@/components/ui/section-head';
 import { Skeleton } from '@/components/loading/skeleton';
-import { saveEmailTemplateAction } from '@/app/(crm)/communications/actions';
+import { duplicateEmailTemplateAction, saveEmailTemplateAction } from '@/app/(crm)/communications/actions';
+import { useToast } from '@/components/ui/toast';
 import { commsTemplateHref } from '@/lib/comms-channel';
 import { installEmailEditorBlocks, grapesMjmlBlockOptions } from '@/lib/email-editor-blocks';
 import { installEmailEditorPlacementUx } from '@/lib/email-editor-placement';
@@ -188,6 +201,7 @@ function ToolbarIconButton({
 
 export function GrapesMjmlEditor({ template }: GrapesMjmlEditorProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const editorRef = useRef<Editor | null>(null);
   const editorReadyRef = useRef(false);
   const editorShellRef = useRef<HTMLDivElement | null>(null);
@@ -550,6 +564,22 @@ export function GrapesMjmlEditor({ template }: GrapesMjmlEditorProps) {
     });
   }
 
+  function handleDuplicate() {
+    if (!template?.id) return;
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await duplicateEmailTemplateAction(template.id);
+      if (result.error || !result.template) {
+        setError(result.error ?? 'Failed to duplicate template.');
+        toast({ message: result.error ?? 'Failed to duplicate template.', variant: 'error' });
+        return;
+      }
+      toast({ message: `Draft created: ${result.template.name}`, variant: 'success' });
+      router.push(commsTemplateHref('email', result.template.id));
+    });
+  }
+
   function handleArchive() {
     setError(null);
     setMessage(null);
@@ -605,6 +635,17 @@ export function GrapesMjmlEditor({ template }: GrapesMjmlEditorProps) {
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {template?.id ? (
+                <Button
+                  type="button"
+                  variant="light"
+                  leftIcon={<Copy className="h-4 w-4" />}
+                  onClick={handleDuplicate}
+                  disabled={isPending}
+                >
+                  Duplicate
+                </Button>
+              ) : null}
               {template?.id && templateStatus === 'active' ? (
                 <Button
                   type="button"

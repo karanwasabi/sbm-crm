@@ -3,8 +3,10 @@
 import {
   createEmailTemplate,
   updateEmailTemplate,
+  getEmailTemplate,
   createWhatsAppTemplate,
   updateWhatsAppTemplate,
+  getWhatsAppTemplate,
   updateWhatsAppTemplateParamMappings,
   submitWhatsAppTemplate,
   activateWhatsAppTemplate,
@@ -13,6 +15,7 @@ import {
   syncWhatsAppTemplates,
   createAutomation,
   updateAutomation,
+  getAutomation,
   activateAutomation,
   deactivateAutomation,
   archiveAutomation,
@@ -49,8 +52,11 @@ import type {
   AutomationEnrollment,
   AutomationRunLogEntry,
 } from '@/lib/automation-types';
+import { nextCopyName, nextWhatsAppCopyName } from '@/lib/duplicate-name';
 import type { EmailTemplateClassification, GrapesProjectData } from '@/lib/email-template-types';
+import { finalizeWhatsAppTemplateName } from '@/lib/whatsapp-template-content';
 import type { WhatsAppTemplateCategory, WhatsAppTemplatePurpose } from '@/lib/whatsapp-template-types';
+import { revalidatePath } from 'next/cache';
 
 export type SaveEmailTemplateInput = {
   name: string;
@@ -77,6 +83,31 @@ export async function saveEmailTemplateAction(
     return updateEmailTemplate(templateId, payload);
   }
   return createEmailTemplate(payload);
+}
+
+export async function duplicateEmailTemplateAction(
+  templateId: string
+): Promise<{ template: EmailTemplate | null; error: string | null }> {
+  try {
+    const source = await getEmailTemplate(templateId);
+    const template = await createEmailTemplate({
+      name: nextCopyName(source.name),
+      classification: source.classification,
+      layout: source.layout || 'simple',
+      subject: source.subject,
+      fromName: source.fromName,
+      fromLocalPart: source.fromLocalPart,
+      contentJson: source.contentJson,
+      htmlCompiled: source.htmlCompiled,
+      textCompiled: source.textCompiled,
+      status: 'draft',
+    });
+    revalidatePath('/communications');
+    return { template, error: null };
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : 'Failed to duplicate email template.';
+    return { template: null, error: message };
+  }
 }
 
 export type SaveWhatsAppTemplateInput = {
@@ -112,6 +143,36 @@ export async function saveWhatsAppTemplateParamMappingsAction(
   mappings: { paramName: string; leadField: string; defaultValue?: string }[]
 ): Promise<void> {
   await updateWhatsAppTemplateParamMappings(templateId, mappings);
+}
+
+export async function duplicateWhatsAppTemplateAction(
+  templateId: string
+): Promise<{ template: WhatsAppTemplate | null; error: string | null }> {
+  try {
+    const source = await getWhatsAppTemplate(templateId);
+    const content =
+      source.content && typeof source.content === 'object' && Object.keys(source.content as object).length > 0
+        ? source.content
+        : (source.liveContent ?? source.content ?? {});
+    const template = await createWhatsAppTemplate({
+      name: finalizeWhatsAppTemplateName(nextWhatsAppCopyName(source.name)),
+      category: source.category,
+      language: source.language,
+      purpose: source.purpose,
+      runtimeParams: source.runtimeParams,
+      content,
+      accountId: source.accountId,
+    });
+    const mappings = (source.paramMappings ?? []).filter((mapping) => mapping.paramName.trim());
+    if (mappings.length > 0) {
+      await updateWhatsAppTemplateParamMappings(template.id, mappings);
+    }
+    revalidatePath('/communications');
+    return { template, error: null };
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : 'Failed to duplicate WhatsApp template.';
+    return { template: null, error: message };
+  }
 }
 
 export async function submitWhatsAppTemplateAction(
@@ -233,6 +294,28 @@ export async function getAutomationEnrollmentLogAction(enrollmentId: string): Pr
 
 export async function deleteAutomationAction(automationId: string): Promise<void> {
   await deleteAutomation(automationId);
+}
+
+export async function duplicateAutomationAction(
+  automationId: string
+): Promise<{ automation: Automation | null; error: string | null }> {
+  try {
+    const source = await getAutomation(automationId);
+    const automation = await createAutomation({
+      name: nextCopyName(source.name),
+      description: source.description,
+      channel: source.channel,
+      triggerType: source.triggerType,
+      triggerConfig: source.triggerConfig,
+      graphJson: source.graphJson,
+      status: 'draft',
+    });
+    revalidatePath('/communications');
+    return { automation, error: null };
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : 'Failed to duplicate automation.';
+    return { automation: null, error: message };
+  }
 }
 
 export async function listBulkLeadEmailSendJobsAction(): Promise<BulkLeadEmailSendJob[]> {

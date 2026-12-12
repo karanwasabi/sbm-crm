@@ -1,12 +1,17 @@
 'use client';
 
-import { Archive, Trash2, Workflow } from 'lucide-react';
+import { Archive, Copy, Trash2, Workflow } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { archiveAutomationAction, deleteAutomationAction } from '@/app/(crm)/communications/actions';
+import {
+  archiveAutomationAction,
+  deleteAutomationAction,
+  duplicateAutomationAction,
+} from '@/app/(crm)/communications/actions';
 import { AutomationConfirmDialog, type AutomationConfirmAction } from '@/components/comms/automation-confirm-dialog';
 import { Pill } from '@/components/ui/pill';
+import { useToast } from '@/components/ui/toast';
 import { TRIGGER_LABELS, automationStatusLabel, automationStatusPillTone } from '@/lib/automation-types';
 import { commsAutomationHref } from '@/lib/comms-channel';
 import type { Automation } from '@/utils/api';
@@ -17,6 +22,7 @@ type AutomationListRowProps = {
 
 export function AutomationListRow({ automation }: AutomationListRowProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<AutomationConfirmAction | null>(null);
   const isDraft = automation.status === 'draft';
@@ -34,6 +40,20 @@ export function AutomationListRow({ automation }: AutomationListRowProps) {
     event.stopPropagation();
     if (!isInactive) return;
     setConfirmAction('archive');
+  };
+
+  const onDuplicate = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    startTransition(async () => {
+      const result = await duplicateAutomationAction(automation.id);
+      if (result.error || !result.automation) {
+        toast({ message: result.error ?? 'Failed to duplicate workflow.', variant: 'error' });
+        return;
+      }
+      toast({ message: `Draft created: ${result.automation.name}`, variant: 'success' });
+      router.push(commsAutomationHref(result.automation.id));
+    });
   };
 
   const confirmActionHandler = () => {
@@ -79,6 +99,16 @@ export function AutomationListRow({ automation }: AutomationListRowProps) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={onDuplicate}
+            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            aria-label={`Duplicate ${automation.name}`}
+            title="Duplicate as draft"
+          >
+            <Copy className="h-4 w-4" />
+          </button>
           {isInactive ? (
             <button
               type="button"
