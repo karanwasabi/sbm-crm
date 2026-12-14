@@ -36,8 +36,14 @@ type LeadDatabaseTableSectionProps = {
   loadError?: string | null;
 };
 
-function LeadDatabaseTableColGroup({ showReferrerCoach }: { showReferrerCoach: boolean }) {
-  if (!showReferrerCoach) {
+function LeadDatabaseTableColGroup({
+  showReferrerCoach,
+  showEventRegistered,
+}: {
+  showReferrerCoach: boolean;
+  showEventRegistered: boolean;
+}) {
+  if (!showReferrerCoach && !showEventRegistered) {
     return (
       <colgroup>
         <col style={{ width: '2%' }} />
@@ -59,24 +65,71 @@ function LeadDatabaseTableColGroup({ showReferrerCoach }: { showReferrerCoach: b
     );
   }
 
+  if (!showReferrerCoach && showEventRegistered) {
+    return (
+      <colgroup>
+        <col style={{ width: '2%' }} />
+        <col style={{ width: '10%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '7%' }} />
+        <col style={{ width: '7%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '10%' }} />
+        <col style={{ width: '7%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
+      </colgroup>
+    );
+  }
+
+  if (showReferrerCoach && !showEventRegistered) {
+    return (
+      <colgroup>
+        <col style={{ width: '2%' }} />
+        <col style={{ width: '11%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '7%' }} />
+        <col style={{ width: '7%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '14%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
+      </colgroup>
+    );
+  }
+
   return (
     <colgroup>
       <col style={{ width: '2%' }} />
-      <col style={{ width: '11%' }} />
+      <col style={{ width: '10%' }} />
+      <col style={{ width: '5%' }} />
+      <col style={{ width: '4%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '6%' }} />
-      <col style={{ width: '5%' }} />
-      <col style={{ width: '7%' }} />
-      <col style={{ width: '7%' }} />
-      <col style={{ width: '5%' }} />
-      <col style={{ width: '6%' }} />
-      <col style={{ width: '6%' }} />
-      <col style={{ width: '14%' }} />
-      <col style={{ width: '5%' }} />
       <col style={{ width: '6%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '5%' }} />
+      <col style={{ width: '5%' }} />
+      <col style={{ width: '12%' }} />
+      <col style={{ width: '6%' }} />
+      <col style={{ width: '5%' }} />
+      <col style={{ width: '5%' }} />
+      <col style={{ width: '5%' }} />
+      <col style={{ width: '4%' }} />
     </colgroup>
   );
 }
@@ -94,7 +147,11 @@ export function LeadDatabaseTableSection({
   const { togglePage, pageSelectionState, isSelected, toggleLead } = useLeadDatabaseSelection();
   const pageState = pageSelectionState(leads);
   const showReferrerCoach = filters.referrerCoaches.length > 0;
-  const columnCount = showReferrerCoach ? 16 : 15;
+  const showEventRegistered =
+    filters.eventSlotIds.length > 0 ||
+    filters.eventIds.length > 0 ||
+    Boolean(filters.registeredFrom || filters.registeredTo);
+  const columnCount = 15 + (showReferrerCoach ? 1 : 0) + (showEventRegistered ? 1 : 0);
 
   return (
     <>
@@ -133,7 +190,13 @@ export function LeadDatabaseTableSection({
                 <span className="text-[11px] font-semibold text-slate-500">Select page</span>
               </div>
               {leads.map((lead) => (
-                <LeadMobileCard key={lead.id} lead={lead} selected={isSelected(lead.id)} onToggle={toggleLead} />
+                <LeadMobileCard
+                  key={lead.id}
+                  lead={lead}
+                  showEventRegistered={showEventRegistered}
+                  selected={isSelected(lead.id)}
+                  onToggle={toggleLead}
+                />
               ))}
             </div>
           )
@@ -141,7 +204,10 @@ export function LeadDatabaseTableSection({
         desktop={
           <Card padding="none">
             <DataTable className="overflow-x-hidden" tableClassName="w-full table-fixed">
-              <LeadDatabaseTableColGroup showReferrerCoach={showReferrerCoach} />
+              <LeadDatabaseTableColGroup
+                showReferrerCoach={showReferrerCoach}
+                showEventRegistered={showEventRegistered}
+              />
               <DataTableHead>
                 <DataTableHeaderCell className={`${leadDbHeaderCell} pl-3`}>
                   <PageSelectCheckbox
@@ -166,6 +232,9 @@ export function LeadDatabaseTableSection({
                   <DataTableHeaderCell className={leadDbHeaderCell}>Referrer&apos;s coach</DataTableHeaderCell>
                 ) : null}
                 <DataTableHeaderCell className={leadDbHeaderCell}>Tags</DataTableHeaderCell>
+                {showEventRegistered ? (
+                  <DataTableHeaderCell className={leadDbHeaderCell}>Registered</DataTableHeaderCell>
+                ) : null}
                 <DataTableHeaderCell className={leadDbHeaderCell}>
                   <SortableHeader label="Added" sortKey="created_at" filters={filters} />
                 </DataTableHeaderCell>
@@ -188,6 +257,7 @@ export function LeadDatabaseTableSection({
                       key={lead.id}
                       lead={lead}
                       showReferrerCoach={showReferrerCoach}
+                      showEventRegistered={showEventRegistered}
                       selected={isSelected(lead.id)}
                       onToggle={toggleLead}
                     />
@@ -238,10 +308,12 @@ function PageSelectCheckbox({
 
 const LeadMobileCard = memo(function LeadMobileCard({
   lead,
+  showEventRegistered,
   selected,
   onToggle,
 }: {
   lead: Lead;
+  showEventRegistered: boolean;
   selected: boolean;
   onToggle: (lead: Lead) => void;
 }) {
@@ -274,7 +346,11 @@ const LeadMobileCard = memo(function LeadMobileCard({
             ) : null}
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <LeadTableTimestamp iso={lead.updatedAt} />
+            {showEventRegistered && lead.eventRegisteredAt ? (
+              <LeadTableTimestamp iso={lead.eventRegisteredAt} />
+            ) : (
+              <LeadTableTimestamp iso={lead.updatedAt} />
+            )}
             <CrmTableLink
               href={`/customers/${lead.id}`}
               className="inline-flex min-h-10 items-center justify-center rounded-xl border-b-2 border-b-slate-200 bg-white px-3 py-2 text-[12px] font-semibold text-brand no-underline shadow-sm"
@@ -291,11 +367,13 @@ const LeadMobileCard = memo(function LeadMobileCard({
 const LeadRow = memo(function LeadRow({
   lead,
   showReferrerCoach,
+  showEventRegistered,
   selected,
   onToggle,
 }: {
   lead: Lead;
   showReferrerCoach: boolean;
+  showEventRegistered: boolean;
   selected: boolean;
   onToggle: (lead: Lead) => void;
 }) {
@@ -391,6 +469,15 @@ const LeadRow = memo(function LeadRow({
           )}
         </TruncatedContainerTooltip>
       </DataTableCell>
+      {showEventRegistered ? (
+        <DataTableCell className={leadDbCell}>
+          {lead.eventRegisteredAt ? (
+            <LeadTableTimestamp iso={lead.eventRegisteredAt} />
+          ) : (
+            <span className="text-slate-400">—</span>
+          )}
+        </DataTableCell>
+      ) : null}
       <DataTableCell className={leadDbCell}>
         <LeadTableTimestamp iso={lead.addedAt} />
       </DataTableCell>

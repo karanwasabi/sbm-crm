@@ -42,6 +42,7 @@ export type LeadListApiRow = {
   stars_available?: number | null;
   stars_value?: string | null;
   membership_ends_at?: string | null;
+  event_registered_at?: string | null;
 };
 
 export function mapLeadListRow(row: LeadListApiRow): Lead {
@@ -88,5 +89,6 @@ export function mapLeadListRow(row: LeadListApiRow): Lead {
     starsAvailable: row.stars_available ?? null,
     starsValue: row.stars_value ?? null,
     membershipEndsAt: row.membership_ends_at ?? null,
+    eventRegisteredAt: row.event_registered_at ?? null,
   };
 }

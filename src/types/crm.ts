@@ -83,6 +83,8 @@ export type Lead = {
   membershipEndsAt?: string | null;
   /** First successful payment. Later renewals do not change this. */
   convertedAt?: string | null;
+  /** Matching webinar registration time; only set when webinar filters are active. */
+  eventRegisteredAt?: string | null;
 };
 
 export type LeadSummary = {
