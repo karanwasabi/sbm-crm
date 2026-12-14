@@ -16,12 +16,14 @@ import { SectionHead } from '@/components/ui/section-head';
 import { useToast } from '@/components/ui/toast';
 import { tagSlugToLabel } from '@/lib/lead-tags';
 import type { TagSuggestion } from '@/types/crm';
+import type { CrmEvent } from '@/types/events';
 import type { MetaFormTagRule, MetaLeadFormOption } from '@/utils/api';
 
 type MetaFormTagRulesViewProps = {
   rules: MetaFormTagRule[];
   forms: MetaLeadFormOption[];
   tagSuggestions: TagSuggestion[];
+  events: CrmEvent[];
 };
 
 function formLabel(form: MetaLeadFormOption): string {
@@ -30,16 +32,26 @@ function formLabel(form: MetaLeadFormOption): string {
   return `${name} (${form.id})${status}`;
 }
 
-export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormTagRulesViewProps) {
+function slotLabel(event: CrmEvent | undefined, slotId: string | undefined): string {
+  if (!event || !slotId) return '';
+  const slot = event.slots.find((item) => item.id === slotId);
+  return slot?.label || slotId;
+}
+
+export function MetaFormTagRulesView({ rules, forms, tagSuggestions, events }: MetaFormTagRulesViewProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
 
   const [formId, setFormId] = useState('');
   const [extraTags, setExtraTags] = useState<string[]>(['webinar-plateau']);
+  const [eventId, setEventId] = useState('');
+  const [slotId, setSlotId] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTags, setEditTags] = useState<string[]>([]);
   const [editActive, setEditActive] = useState(true);
+  const [editEventId, setEditEventId] = useState('');
+  const [editSlotId, setEditSlotId] = useState('');
 
   const formById = useMemo(() => {
     const map = new Map<string, MetaLeadFormOption>();
@@ -47,7 +59,15 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
     return map;
   }, [forms]);
 
+  const eventById = useMemo(() => {
+    const map = new Map<string, CrmEvent>();
+    for (const event of events) map.set(event.id, event);
+    return map;
+  }, [events]);
+
   const selectedForm = formById.get(formId);
+  const createSlots = eventById.get(eventId)?.slots.filter((slot) => slot.isActive) ?? [];
+  const editSlots = eventById.get(editEventId)?.slots.filter((slot) => slot.isActive) ?? [];
 
   const refresh = () => router.refresh();
 
@@ -60,12 +80,18 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
       toast({ message: 'Add at least one tag', variant: 'error' });
       return;
     }
+    if ((eventId && !slotId) || (!eventId && slotId)) {
+      toast({ message: 'Choose both an event and a slot, or neither', variant: 'error' });
+      return;
+    }
     startTransition(async () => {
       const result = await createMetaFormTagRuleAction({
         metaFormId: formId,
         metaFormName: selectedForm?.name || undefined,
         extraTags,
         active: true,
+        eventId: eventId || null,
+        slotId: slotId || null,
       });
       if (result.error) {
         toast({ message: result.error, variant: 'error' });
@@ -74,6 +100,8 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
       toast({ message: 'Rule created', variant: 'success' });
       setFormId('');
       setExtraTags(['webinar-plateau']);
+      setEventId('');
+      setSlotId('');
       refresh();
     });
   };
@@ -82,6 +110,8 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
     setEditingId(rule.id);
     setEditTags(rule.extraTags);
     setEditActive(rule.active);
+    setEditEventId(rule.eventId ?? '');
+    setEditSlotId(rule.slotId ?? '');
   };
 
   const saveEdit = (rule: MetaFormTagRule) => {
@@ -89,11 +119,17 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
       toast({ message: 'Add at least one tag', variant: 'error' });
       return;
     }
+    if ((editEventId && !editSlotId) || (!editEventId && editSlotId)) {
+      toast({ message: 'Choose both an event and a slot, or neither', variant: 'error' });
+      return;
+    }
     startTransition(async () => {
       const result = await patchMetaFormTagRuleAction(rule.id, {
         extraTags: editTags,
         active: editActive,
         metaFormName: rule.metaFormName || formById.get(rule.metaFormId)?.name,
+        eventId: editEventId || null,
+        slotId: editSlotId || null,
       });
       if (result.error) {
         toast({ message: result.error, variant: 'error' });
@@ -126,7 +162,7 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
         return;
       }
       toast({
-        message: `Backfill done: ${result.result.updated} updated, ${result.result.skipped} skipped (${result.result.scanned} scanned)`,
+        message: `Backfill done: ${result.result.updated} tags updated, ${result.result.registered} registered, ${result.result.skipped} tag-skipped, ${result.result.registrationSkipped} enroll-skipped (${result.result.scanned} scanned)`,
         variant: 'success',
       });
       refresh();
@@ -138,7 +174,7 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
       <Card>
         <SectionHead
           title="Add Instant Form tag rule"
-          subtitle="Matching Instant Form leads get these extra system tags on ingest (and via backfill)."
+          subtitle="Matching Instant Form leads get these extra system tags on ingest (and via backfill). Optionally enroll them into an event slot."
         />
         <div className="flex flex-col gap-4">
           <Field label="Meta Instant Form">
@@ -165,6 +201,41 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
               bordered
             />
           </Field>
+          <Field label="Event enrollment (optional)">
+            <select
+              className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800"
+              value={eventId}
+              onChange={(event) => {
+                setEventId(event.target.value);
+                setSlotId('');
+              }}
+              disabled={pending}
+            >
+              <option value="">No event enrollment</option>
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.name} ({event.slug})
+                </option>
+              ))}
+            </select>
+          </Field>
+          {eventId ? (
+            <Field label="Event slot">
+              <select
+                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                value={slotId}
+                onChange={(event) => setSlotId(event.target.value)}
+                disabled={pending}
+              >
+                <option value="">Select a slot…</option>
+                {createSlots.map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {slot.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
           <div>
             <Button variant="primary" size="sm" disabled={pending} onClick={createRule}>
               {pending ? 'Saving…' : 'Create rule'}
@@ -182,6 +253,11 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
             {rules.map((rule) => {
               const editing = editingId === rule.id;
               const formName = rule.metaFormName || formById.get(rule.metaFormId)?.name || 'Unnamed form';
+              const enrollEvent = rule.eventId ? eventById.get(rule.eventId) : undefined;
+              const enrollLabel =
+                rule.eventId && rule.slotId
+                  ? `${enrollEvent?.name || 'Event'} · ${slotLabel(enrollEvent, rule.slotId)}`
+                  : 'No event enrollment';
               return (
                 <div key={rule.id} className="rounded-lg border border-slate-200/80 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -192,6 +268,7 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
                         {rule.active ? 'Active' : 'Inactive'} · tags:{' '}
                         {rule.extraTags.map((tag) => tagSlugToLabel(tag)).join(', ') || '—'}
                       </p>
+                      <p className="mt-0.5 text-xs text-slate-500">Enroll: {enrollLabel}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -221,6 +298,41 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions }: MetaFormT
                           bordered
                         />
                       </Field>
+                      <Field label="Event enrollment (optional)">
+                        <select
+                          className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                          value={editEventId}
+                          onChange={(event) => {
+                            setEditEventId(event.target.value);
+                            setEditSlotId('');
+                          }}
+                          disabled={pending}
+                        >
+                          <option value="">No event enrollment</option>
+                          {events.map((event) => (
+                            <option key={event.id} value={event.id}>
+                              {event.name} ({event.slug})
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                      {editEventId ? (
+                        <Field label="Event slot">
+                          <select
+                            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800"
+                            value={editSlotId}
+                            onChange={(event) => setEditSlotId(event.target.value)}
+                            disabled={pending}
+                          >
+                            <option value="">Select a slot…</option>
+                            {editSlots.map((slot) => (
+                              <option key={slot.id} value={slot.id}>
+                                {slot.label}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      ) : null}
                       <label className="flex items-center gap-2 text-sm text-slate-700">
                         <input
                           type="checkbox"

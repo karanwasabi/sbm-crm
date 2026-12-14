@@ -16,6 +16,8 @@ export async function createMetaFormTagRuleAction(input: {
   metaFormName?: string;
   extraTags: string[];
   active?: boolean;
+  eventId?: string | null;
+  slotId?: string | null;
 }): Promise<{ rule: MetaFormTagRule | null; error: string | null }> {
   try {
     const rule = await createMetaFormTagRule(input);
@@ -34,6 +36,8 @@ export async function patchMetaFormTagRuleAction(
     metaFormName?: string;
     extraTags?: string[];
     active?: boolean;
+    eventId?: string | null;
+    slotId?: string | null;
   }
 ): Promise<{ rule: MetaFormTagRule | null; error: string | null }> {
   try {

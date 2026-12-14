@@ -3864,6 +3864,8 @@ export type MetaFormTagRule = {
   metaFormName: string;
   extraTags: string[];
   active: boolean;
+  eventId?: string;
+  slotId?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -3873,6 +3875,8 @@ export type MetaFormTagRuleBackfillResult = {
   scanned: number;
   updated: number;
   skipped: number;
+  registered: number;
+  registrationSkipped: number;
 };
 
 function mapMetaFormTagRule(row: {
@@ -3881,6 +3885,8 @@ function mapMetaFormTagRule(row: {
   meta_form_name?: string;
   extra_tags?: string[];
   active: boolean;
+  event_id?: string;
+  slot_id?: string;
   created_at: string;
   updated_at: string;
 }): MetaFormTagRule {
@@ -3890,6 +3896,8 @@ function mapMetaFormTagRule(row: {
     metaFormName: row.meta_form_name ?? '',
     extraTags: row.extra_tags ?? [],
     active: row.active,
+    eventId: row.event_id || undefined,
+    slotId: row.slot_id || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -3929,6 +3937,8 @@ export async function createMetaFormTagRule(input: {
   metaFormName?: string;
   extraTags: string[];
   active?: boolean;
+  eventId?: string | null;
+  slotId?: string | null;
 }): Promise<MetaFormTagRule> {
   const response = await requireApiFetch('/admin/meta/form-tag-rules', {
     method: 'POST',
@@ -3938,6 +3948,8 @@ export async function createMetaFormTagRule(input: {
       meta_form_name: input.metaFormName,
       extra_tags: input.extraTags,
       active: input.active ?? true,
+      event_id: input.eventId || undefined,
+      slot_id: input.slotId || undefined,
     }),
   });
   if (!response.ok) {
@@ -3954,17 +3966,24 @@ export async function patchMetaFormTagRule(
     metaFormName?: string;
     extraTags?: string[];
     active?: boolean;
+    eventId?: string | null;
+    slotId?: string | null;
   }
 ): Promise<MetaFormTagRule> {
+  const body: Record<string, unknown> = {
+    meta_form_id: input.metaFormId,
+    meta_form_name: input.metaFormName,
+    extra_tags: input.extraTags,
+    active: input.active,
+  };
+  if (input.eventId !== undefined || input.slotId !== undefined) {
+    body.event_id = input.eventId ?? '';
+    body.slot_id = input.slotId ?? '';
+  }
   const response = await requireApiFetch(`/admin/meta/form-tag-rules/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      meta_form_id: input.metaFormId,
-      meta_form_name: input.metaFormName,
-      extra_tags: input.extraTags,
-      active: input.active,
-    }),
+    body: JSON.stringify(body),
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -3996,12 +4015,16 @@ export async function backfillMetaFormTagRule(id: string): Promise<MetaFormTagRu
     scanned: number;
     updated: number;
     skipped: number;
+    registered?: number;
+    registration_skipped?: number;
   };
   return {
     ruleId: payload.rule_id,
     scanned: payload.scanned,
     updated: payload.updated,
     skipped: payload.skipped,
+    registered: payload.registered ?? 0,
+    registrationSkipped: payload.registration_skipped ?? 0,
   };
 }
 
