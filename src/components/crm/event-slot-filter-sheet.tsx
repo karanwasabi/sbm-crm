@@ -196,19 +196,13 @@ export function EventSlotFilterSheet({ filters, eventOptions }: EventSlotFilterS
         <SheetHeader>
           <SheetTitle>Webinar filters</SheetTitle>
           <SheetDescription>
-            Show leads registered for one or more webinar slots. Optionally narrow by when they registered.
+            Show leads registered for one or more webinar slots. Optionally narrow by registration time.
           </SheetDescription>
         </SheetHeader>
 
         <SheetBody className="space-y-5">
           <section className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
-            <div>
-              <h3 className="text-[13px] font-semibold text-slate-800">Registered on</h3>
-              <p className="mt-0.5 text-[11px] text-slate-500">
-                The date and time when someone registered for this webinar. Use with a slot to find late joiners or
-                registrations per day.
-              </p>
-            </div>
+            <h3 className="text-[13px] font-semibold text-slate-800">Registered on</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="mb-1 block text-[11px] text-slate-500">From date</Label>
