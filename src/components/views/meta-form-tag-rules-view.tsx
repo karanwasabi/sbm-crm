@@ -38,6 +38,22 @@ function slotLabel(event: CrmEvent | undefined, slotId: string | undefined): str
   return slot?.label || slotId;
 }
 
+/** Active slots first; always include the selected slot so edit hydration is not blank. */
+function slotsForPicker(event: CrmEvent | undefined, selectedSlotId: string) {
+  if (!event) return [];
+  const selected = selectedSlotId.trim();
+  return [...event.slots]
+    .filter((slot) => slot.isActive || slot.id === selected)
+    .sort((a, b) => {
+      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+      return a.startsAt.localeCompare(b.startsAt) || a.label.localeCompare(b.label);
+    });
+}
+
+function slotOptionLabel(slot: { label: string; isActive: boolean }): string {
+  return slot.isActive ? slot.label : `${slot.label} (inactive)`;
+}
+
 export function MetaFormTagRulesView({ rules, forms, tagSuggestions, events }: MetaFormTagRulesViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -66,8 +82,8 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions, events }: M
   }, [events]);
 
   const selectedForm = formById.get(formId);
-  const createSlots = eventById.get(eventId)?.slots.filter((slot) => slot.isActive) ?? [];
-  const editSlots = eventById.get(editEventId)?.slots.filter((slot) => slot.isActive) ?? [];
+  const createSlots = slotsForPicker(eventById.get(eventId), slotId);
+  const editSlots = slotsForPicker(eventById.get(editEventId), editSlotId);
 
   const refresh = () => router.refresh();
 
@@ -230,7 +246,7 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions, events }: M
                 <option value="">Select a slot…</option>
                 {createSlots.map((slot) => (
                   <option key={slot.id} value={slot.id}>
-                    {slot.label}
+                    {slotOptionLabel(slot)}
                   </option>
                 ))}
               </select>
@@ -327,7 +343,7 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions, events }: M
                             <option value="">Select a slot…</option>
                             {editSlots.map((slot) => (
                               <option key={slot.id} value={slot.id}>
-                                {slot.label}
+                                {slotOptionLabel(slot)}
                               </option>
                             ))}
                           </select>
