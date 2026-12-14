@@ -105,6 +105,105 @@ export function formatPaidRangeChip(paidFrom: string, paidTo: string): string {
   return [from, to].filter(Boolean).join(' → ');
 }
 
+function addOneMinuteIST(date: string, time: string): string {
+  const [hRaw, mRaw] = (time.trim() || '00:00').split(':');
+  let hours = Number(hRaw);
+  let minutes = Number(mRaw);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    hours = 0;
+    minutes = 0;
+  }
+  let total = hours * 60 + minutes + 1;
+  let dayShift = 0;
+  if (total >= 24 * 60) {
+    total -= 24 * 60;
+    dayShift = 1;
+  }
+  const nextHours = String(Math.floor(total / 60)).padStart(2, '0');
+  const nextMinutes = String(total % 60).padStart(2, '0');
+  return istLocalInputToRFC3339(shiftCalendarDate(date, dayShift), `${nextHours}:${nextMinutes}`);
+}
+
+function subtractOneMinuteIST(date: string, time: string): { date: string; time: string } {
+  const [hRaw, mRaw] = (time.trim() || '00:00').split(':');
+  let hours = Number(hRaw);
+  let minutes = Number(mRaw);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    hours = 0;
+    minutes = 0;
+  }
+  let total = hours * 60 + minutes - 1;
+  let dayShift = 0;
+  if (total < 0) {
+    total += 24 * 60;
+    dayShift = -1;
+  }
+  const prevHours = String(Math.floor(total / 60)).padStart(2, '0');
+  const prevMinutes = String(total % 60).padStart(2, '0');
+  return {
+    date: shiftCalendarDate(date, dayShift),
+    time: `${prevHours}:${prevMinutes}`,
+  };
+}
+
+/**
+ * Inclusive IST date+time inputs → registered_from / exclusive registered_to as RFC3339 (+05:30).
+ * Exclusive `to` is one minute after the selected minute so that minute stays inclusive.
+ */
+export function istDateTimeInputsToRegisteredRange(
+  fromDate: string,
+  fromTime: string,
+  toDate: string,
+  toTime: string
+): { registeredFrom: string; registeredTo: string } {
+  const registeredFrom = fromDate.trim() ? istLocalInputToRFC3339(fromDate.trim(), fromTime.trim() || '00:00') : '';
+  const registeredTo = toDate.trim() ? addOneMinuteIST(toDate.trim(), toTime.trim() || '23:59') : '';
+  return { registeredFrom, registeredTo };
+}
+
+/** Convert stored registered_from / exclusive registered_to back to inclusive IST date+time inputs. */
+export function registeredRangeToISTDateTimeInputs(
+  registeredFrom: string,
+  registeredTo: string
+): { fromDate: string; fromTime: string; toDate: string; toTime: string } {
+  const fromDate = registeredFrom.includes('T') ? isoToISTDateInput(registeredFrom) : registeredFrom.trim();
+  const fromTime = registeredFrom.includes('T')
+    ? isoToISTTimeInput(registeredFrom) || '00:00'
+    : fromDate
+      ? '00:00'
+      : '';
+
+  if (!registeredTo.trim()) {
+    return { fromDate, fromTime: fromDate ? fromTime : '', toDate: '', toTime: '' };
+  }
+
+  if (!registeredTo.includes('T')) {
+    return {
+      fromDate,
+      fromTime: fromDate ? fromTime : '',
+      toDate: registeredTo.trim(),
+      toTime: '23:59',
+    };
+  }
+
+  const exclusiveDate = isoToISTDateInput(registeredTo);
+  const exclusiveTime = isoToISTTimeInput(registeredTo) || '00:00';
+  const inclusive = subtractOneMinuteIST(exclusiveDate, exclusiveTime);
+  return {
+    fromDate,
+    fromTime: fromDate ? fromTime : '',
+    toDate: inclusive.date,
+    toTime: inclusive.time,
+  };
+}
+
+export function formatRegisteredRangeChip(registeredFrom: string, registeredTo: string): string {
+  const { fromDate, fromTime, toDate, toTime } = registeredRangeToISTDateTimeInputs(registeredFrom, registeredTo);
+  const from = fromDate ? `${fromDate} ${fromTime || '00:00'}` : '';
+  const to = toDate ? `${toDate} ${toTime || '23:59'}` : '';
+  return [from, to].filter(Boolean).join(' → ');
+}
+
 export type ISTDateTimeInput = { date: string; time: string };
 
 /** Allow start/end times that are slightly in the past (clock drift, minute rounding, save delay). */

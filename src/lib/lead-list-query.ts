@@ -53,6 +53,8 @@ export function buildLeadListSearchParams(
   if (filters.renewalDurations.length > 0) params.set('renewal_durations', filters.renewalDurations.join(','));
   if (filters.eventIds.length > 0) params.set('event_ids', filters.eventIds.join(','));
   if (filters.eventSlotIds.length > 0) params.set('event_slot_ids', filters.eventSlotIds.join(','));
+  if (filters.registeredFrom) params.set('registered_from', filters.registeredFrom);
+  if (filters.registeredTo) params.set('registered_to', filters.registeredTo);
   if (page > 1) params.set('page', String(page));
   if (pageSize !== 50) params.set('page_size', String(pageSize));
 

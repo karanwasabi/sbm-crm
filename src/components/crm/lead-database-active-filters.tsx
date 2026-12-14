@@ -5,7 +5,7 @@ import { ActiveFilterTag } from '@/components/ui/active-filter-tag';
 import { accessExpiryLabel } from '@/lib/access-expiry';
 import { buildLeadDatabaseHref, MARKETING_FILTER_OPTIONS, type LeadDatabaseFilters } from '@/lib/lead-database-url';
 import { starBalanceFilterLabel } from '@/lib/star-balance';
-import { formatPaidRangeChip } from '@/lib/ist-datetime';
+import { formatPaidRangeChip, formatRegisteredRangeChip } from '@/lib/ist-datetime';
 import { LIFECYCLE_STAGES } from '@/lib/lifecycle-stages';
 import { leadSourceLabel, perfSourceLabel } from '@/lib/lead-sources';
 import { renewalDurationFilterLabel } from '@/lib/renewal-duration';
@@ -279,13 +279,21 @@ export function LeadDatabaseActiveFilters({ filters, filterOptions, eventOptions
   filters.eventSlotIds.forEach((slotId) => {
     chips.push({
       key: `event-slot-${slotId}`,
-      label: 'Event slot',
+      label: 'Webinar',
       value: eventSlotChipLabel(slotId, eventOptions),
       href: buildLeadDatabaseHref(filters, {
         eventSlotIds: filters.eventSlotIds.filter((item) => item !== slotId),
       }),
     });
   });
+  if (filters.registeredFrom || filters.registeredTo) {
+    chips.push({
+      key: 'registered',
+      label: 'Registered on',
+      value: formatRegisteredRangeChip(filters.registeredFrom, filters.registeredTo),
+      href: buildLeadDatabaseHref(filters, { registeredFrom: '', registeredTo: '' }),
+    });
+  }
   if (filters.updatedFrom || filters.updatedTo) {
     chips.push({
       key: 'updated',
@@ -330,6 +338,8 @@ export function LeadDatabaseActiveFilters({ filters, filterOptions, eventOptions
           renewalDurations: [],
           eventIds: [],
           eventSlotIds: [],
+          registeredFrom: '',
+          registeredTo: '',
           perfSource: '',
           metaCampaignId: '',
           metaCampaignUnattributed: false,

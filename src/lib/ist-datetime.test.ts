@@ -2,9 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   formatPaidRangeChip,
+  formatRegisteredRangeChip,
   istDateInputsToPaidRange,
+  istDateTimeInputsToRegisteredRange,
   istLocalInputToRFC3339,
   paidRangeToISTDateInputs,
+  registeredRangeToISTDateTimeInputs,
   shiftCalendarDate,
   validateScheduledPushTime,
 } from '@/lib/ist-datetime';
@@ -32,6 +35,37 @@ describe('ist-datetime paid range helpers', () => {
   it('formats paid chip labels for humans', () => {
     expect(formatPaidRangeChip('2026-08-17T00:00:00+05:30', '2026-08-25T00:00:00+05:30')).toBe(
       '2026-08-17 → 2026-08-24'
+    );
+  });
+});
+
+describe('ist-datetime registered range helpers', () => {
+  it('converts inclusive IST date+time to exclusive registered_to', () => {
+    expect(istDateTimeInputsToRegisteredRange('2026-12-13', '10:00', '2026-12-13', '18:00')).toEqual({
+      registeredFrom: '2026-12-13T10:00:00+05:30',
+      registeredTo: '2026-12-13T18:01:00+05:30',
+    });
+  });
+
+  it('defaults empty times to start/end of day', () => {
+    expect(istDateTimeInputsToRegisteredRange('2026-12-13', '', '2026-12-13', '')).toEqual({
+      registeredFrom: '2026-12-13T00:00:00+05:30',
+      registeredTo: '2026-12-14T00:00:00+05:30',
+    });
+  });
+
+  it('round-trips exclusive registered_to back to inclusive inputs', () => {
+    expect(registeredRangeToISTDateTimeInputs('2026-12-13T10:00:00+05:30', '2026-12-13T18:01:00+05:30')).toEqual({
+      fromDate: '2026-12-13',
+      fromTime: '10:00',
+      toDate: '2026-12-13',
+      toTime: '18:00',
+    });
+  });
+
+  it('formats registered chip labels for humans', () => {
+    expect(formatRegisteredRangeChip('2026-12-13T10:00:00+05:30', '2026-12-13T18:01:00+05:30')).toBe(
+      '2026-12-13 10:00 → 2026-12-13 18:00'
     );
   });
 });
