@@ -59,6 +59,7 @@ export type EventOptionSlot = {
   id: string;
   label: string;
   startsAt: string;
+  isActive: boolean;
 };
 
 export type EventOption = {

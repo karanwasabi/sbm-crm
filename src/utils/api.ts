@@ -7391,7 +7391,7 @@ type ApiEventOption = {
   name: string;
   slug: string;
   status: EventStatus;
-  slots?: { id: string; label: string; starts_at: string }[];
+  slots?: { id: string; label: string; starts_at: string; is_active?: boolean }[];
 };
 
 function mapEventSlot(row: ApiEventSlot): EventSlot {
@@ -7540,7 +7540,12 @@ export const listEventOptions = cache(async (): Promise<EventOption[]> => {
     name: row.name,
     slug: row.slug,
     status: row.status,
-    slots: (row.slots ?? []).map((slot) => ({ id: slot.id, label: slot.label, startsAt: slot.starts_at })),
+    slots: (row.slots ?? []).map((slot) => ({
+      id: slot.id,
+      label: slot.label,
+      startsAt: slot.starts_at,
+      isActive: slot.is_active !== false,
+    })),
   }));
 });
 

@@ -16,14 +16,14 @@ import { SectionHead } from '@/components/ui/section-head';
 import { useToast } from '@/components/ui/toast';
 import { tagSlugToLabel } from '@/lib/lead-tags';
 import type { TagSuggestion } from '@/types/crm';
-import type { CrmEvent } from '@/types/events';
+import type { EventOption, EventOptionSlot } from '@/types/events';
 import type { MetaFormTagRule, MetaLeadFormOption } from '@/utils/api';
 
 type MetaFormTagRulesViewProps = {
   rules: MetaFormTagRule[];
   forms: MetaLeadFormOption[];
   tagSuggestions: TagSuggestion[];
-  events: CrmEvent[];
+  events: EventOption[];
 };
 
 function formLabel(form: MetaLeadFormOption): string {
@@ -32,25 +32,21 @@ function formLabel(form: MetaLeadFormOption): string {
   return `${name} (${form.id})${status}`;
 }
 
-function slotLabel(event: CrmEvent | undefined, slotId: string | undefined): string {
+function slotLabel(event: EventOption | undefined, slotId: string | undefined): string {
   if (!event || !slotId) return '';
   const slot = event.slots.find((item) => item.id === slotId);
   return slot?.label || slotId;
 }
 
-/** Active slots first; always include the selected slot so edit hydration is not blank. */
-function slotsForPicker(event: CrmEvent | undefined, selectedSlotId: string) {
+function slotsForPicker(event: EventOption | undefined): EventOptionSlot[] {
   if (!event) return [];
-  const selected = selectedSlotId.trim();
-  return [...event.slots]
-    .filter((slot) => slot.isActive || slot.id === selected)
-    .sort((a, b) => {
-      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-      return a.startsAt.localeCompare(b.startsAt) || a.label.localeCompare(b.label);
-    });
+  return [...event.slots].sort(
+    (a, b) =>
+      Number(b.isActive) - Number(a.isActive) || a.startsAt.localeCompare(b.startsAt) || a.label.localeCompare(b.label)
+  );
 }
 
-function slotOptionLabel(slot: { label: string; isActive: boolean }): string {
+function slotOptionLabel(slot: EventOptionSlot): string {
   return slot.isActive ? slot.label : `${slot.label} (inactive)`;
 }
 
@@ -76,14 +72,14 @@ export function MetaFormTagRulesView({ rules, forms, tagSuggestions, events }: M
   }, [forms]);
 
   const eventById = useMemo(() => {
-    const map = new Map<string, CrmEvent>();
+    const map = new Map<string, EventOption>();
     for (const event of events) map.set(event.id, event);
     return map;
   }, [events]);
 
   const selectedForm = formById.get(formId);
-  const createSlots = slotsForPicker(eventById.get(eventId), slotId);
-  const editSlots = slotsForPicker(eventById.get(editEventId), editSlotId);
+  const createSlots = slotsForPicker(eventById.get(eventId));
+  const editSlots = slotsForPicker(eventById.get(editEventId));
 
   const refresh = () => router.refresh();
 

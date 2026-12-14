@@ -2,7 +2,13 @@ import { redirect } from 'next/navigation';
 import { CrmPageLayout } from '@/components/layout/crm/crm-page-layout';
 import { MetaFormTagRulesView } from '@/components/views/meta-form-tag-rules-view';
 import { isSuperadmin } from '@/lib/access';
-import { getMyAccess, listEvents, listMetaFormTagRules, listMetaLeadForms, listTagSuggestions } from '@/utils/api';
+import {
+  getMyAccess,
+  listEventOptions,
+  listMetaFormTagRules,
+  listMetaLeadForms,
+  listTagSuggestions,
+} from '@/utils/api';
 
 export default async function MetaFormTagsPage() {
   const access = await getMyAccess();
@@ -14,7 +20,7 @@ export default async function MetaFormTagsPage() {
     listMetaFormTagRules().catch(() => []),
     listMetaLeadForms().catch(() => []),
     listTagSuggestions().catch(() => []),
-    listEvents().catch(() => []),
+    listEventOptions().catch(() => []),
   ]);
 
   return (
