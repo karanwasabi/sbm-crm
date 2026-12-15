@@ -508,9 +508,13 @@ export function AutomationBuilder({
       if (!isValidConnection(connection)) {
         const sourceNode = nodes.find((node) => node.id === connection.source);
         if (sourceNode?.data.nodeType === 'condition_group') {
-          toast.error('Each Yes/No path can only connect to one next step.');
+          toast.error(
+            'This Yes/No path already has a next step. Delete that connection first, or chain steps one after another.'
+          );
         } else {
-          toast.error('Each step can only connect to one next step. Parallel email + WhatsApp is not supported.');
+          toast.error(
+            'This step already has a next step. Delete that connection first. To send email and WhatsApp, chain them one after another — side-by-side is not supported.'
+          );
         }
         return;
       }
