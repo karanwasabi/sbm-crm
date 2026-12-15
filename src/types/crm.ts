@@ -21,9 +21,15 @@ export type ManualLeadSource =
   | 'old_students'
   | 'other'
   | 'portal_signup'
+  | 'assisted_portal_signup'
   | 'trial_1m_signup'
   | 'trial_3m_signup'
-  | 'staff';
+  | 'staff'
+  | 'membership_transfer'
+  | 'zoho'
+  | 'webinar'
+  | 'lifestyle_audit'
+  | 'event_signup';
 
 export const MANUAL_LEAD_SOURCE_OPTIONS: { value: ManualLeadSource; label: string }[] = [
   { value: 'cr_handle', label: 'CR Handle Leads' },
@@ -32,6 +38,7 @@ export const MANUAL_LEAD_SOURCE_OPTIONS: { value: ManualLeadSource; label: strin
   { value: 'referral', label: 'Referral Leads' },
   { value: 'interest_form', label: 'Interest Form Leads' },
   { value: 'old_students', label: 'Old Students' },
+  { value: 'zoho', label: 'Zoho' },
   { value: 'other', label: 'Other Leads' },
 ];
 
