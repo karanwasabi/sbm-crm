@@ -508,13 +508,17 @@ export function AutomationBuilder({
       if (!isValidConnection(connection)) {
         const sourceNode = nodes.find((node) => node.id === connection.source);
         if (sourceNode?.data.nodeType === 'condition_group') {
-          toast.error(
-            'This Yes/No path already has a next step. Delete that connection first, or chain steps one after another.'
-          );
+          toast({
+            message:
+              'This Yes/No path already has a next step. Delete that connection first, or chain steps one after another.',
+            variant: 'error',
+          });
         } else {
-          toast.error(
-            'This step already has a next step. Delete that connection first. To send email and WhatsApp, chain them one after another — side-by-side is not supported.'
-          );
+          toast({
+            message:
+              'This step already has a next step. Delete that connection first. To send email and WhatsApp, chain them one after another — side-by-side is not supported.',
+            variant: 'error',
+          });
         }
         return;
       }
