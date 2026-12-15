@@ -21,16 +21,15 @@ export type ManualLeadSource =
   | 'old_students'
   | 'other'
   | 'portal_signup'
-  | 'assisted_portal_signup'
   | 'trial_1m_signup'
   | 'trial_3m_signup'
   | 'staff'
   | 'membership_transfer'
   | 'zoho'
   | 'webinar'
-  | 'lifestyle_audit'
-  | 'event_signup';
+  | 'lifestyle_audit';
 
+/** Sources staff can pick when creating a manual lead (not the Lead DB filter). */
 export const MANUAL_LEAD_SOURCE_OPTIONS: { value: ManualLeadSource; label: string }[] = [
   { value: 'cr_handle', label: 'CR Handle Leads' },
   { value: 'meta', label: 'Meta Leads' },

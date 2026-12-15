@@ -9,7 +9,6 @@ export const LEAD_SOURCE_LABELS: Record<ManualLeadSource, string> = {
   old_students: 'Old Students',
   other: 'Other Leads',
   portal_signup: 'Portal Signup',
-  assisted_portal_signup: 'Assisted Portal Signup',
   trial_1m_signup: 'Enroll 1 Month',
   trial_3m_signup: 'Enroll 3 Months',
   staff: 'Staff',
@@ -17,9 +16,9 @@ export const LEAD_SOURCE_LABELS: Record<ManualLeadSource, string> = {
   zoho: 'Zoho',
   webinar: 'Webinar',
   lifestyle_audit: 'Lifestyle Audit',
-  event_signup: 'Event Signup',
 };
 
+/** Deprecated / non-manual slugs kept for display only — not create-form options. */
 const LEGACY_SOURCE_LABELS: Record<string, string> = {
   walk_in: 'Walk-In',
   event_booth: 'Event Booth',
@@ -28,6 +27,9 @@ const LEGACY_SOURCE_LABELS: Record<string, string> = {
   website: 'Website',
   whatsapp: 'WhatsApp',
   google: 'Google',
+  assisted_portal_signup: 'Assisted Portal Signup',
+  // Renamed to webinar; keep alias so any old rows label correctly.
+  event_signup: 'Webinar',
 };
 
 function titleCaseSlug(slug: string): string {
