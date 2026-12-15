@@ -478,15 +478,48 @@ export function AutomationBuilder({
     [events, triggerConfig.event_id, triggerConfig.slot_id]
   );
 
+  const isValidConnection = useCallback(
+    (connection: Connection | Edge) => {
+      if (isGraphLocked) return false;
+      const sourceId = connection.source;
+      if (!sourceId) return false;
+      const sourceNode = nodes.find((node) => node.id === sourceId);
+      if (!sourceNode) return false;
+      const handle = connection.sourceHandle ?? '';
+      const existingFromSource = edges.filter((edge) => edge.source === sourceId);
+
+      if (sourceNode.data.nodeType === 'condition_group') {
+        if (handle !== 'true' && handle !== 'false') {
+          return false;
+        }
+        // One Yes and one No path only — parallel actions on the same branch do not run.
+        return !existingFromSource.some((edge) => (edge.sourceHandle ?? '') === handle);
+      }
+
+      // Linear steps: at most one outgoing edge (engine follows a single next node).
+      return existingFromSource.length === 0;
+    },
+    [edges, nodes, isGraphLocked]
+  );
+
   const onConnect = useCallback(
     (connection: Connection) => {
       if (isGraphLocked) return;
+      if (!isValidConnection(connection)) {
+        const sourceNode = nodes.find((node) => node.id === connection.source);
+        if (sourceNode?.data.nodeType === 'condition_group') {
+          toast.error('Each Yes/No path can only connect to one next step.');
+        } else {
+          toast.error('Each step can only connect to one next step. Parallel email + WhatsApp is not supported.');
+        }
+        return;
+      }
       invalidateValidation();
       setEdges((eds) =>
         addEdge({ ...connection, id: `e-${connection.source}-${connection.target}-${Date.now()}` }, eds)
       );
     },
-    [setEdges, isGraphLocked, invalidateValidation]
+    [setEdges, isGraphLocked, invalidateValidation, isValidConnection, nodes, toast]
   );
 
   const handleNodesChange = useCallback(
@@ -1084,6 +1117,7 @@ export function AutomationBuilder({
                 onNodesChange={handleNodesChange}
                 onEdgesChange={handleEdgesChange}
                 onConnect={onConnect}
+                isValidConnection={isValidConnection}
                 nodeTypes={flowNodeTypes}
                 onNodeClick={(_, node) => setSelectedNodeId(node.id)}
                 nodesDraggable={!isGraphLocked}
