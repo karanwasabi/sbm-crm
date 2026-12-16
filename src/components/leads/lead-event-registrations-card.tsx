@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
+import { Pill } from '@/components/ui/pill';
 import { formatDateTimeIST } from '@/lib/ist-datetime';
-import type { LeadEventRegistration } from '@/types/events';
+import { eventPaymentStatusLabel, formatEventPrice, type LeadEventRegistration } from '@/types/events';
 
 type LeadEventRegistrationsCardProps = {
   registrations: LeadEventRegistration[];
@@ -68,6 +69,15 @@ export function LeadEventRegistrationsCard({
                 <li key={slot.id} className="rounded-lg bg-white px-2.5 py-2">
                   <p className="text-[13px] font-semibold text-slate-800">{slot.slotLabel}</p>
                   <p className="mt-0.5 text-[11px] text-slate-500">Signed up {formatDateTimeIST(slot.createdAt)}</p>
+                  {slot.paymentStatus !== 'not_required' ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                      <Pill tone={slot.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                        {eventPaymentStatusLabel(slot.paymentStatus)}
+                      </Pill>
+                      {slot.amountPaise > 0 ? <span>{formatEventPrice(slot.amountPaise)}</span> : null}
+                      {slot.paidAt ? <span>Paid {formatDateTimeIST(slot.paidAt)}</span> : null}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>

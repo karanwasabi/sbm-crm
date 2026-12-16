@@ -7345,6 +7345,8 @@ type ApiEventSlot = {
   sort_order?: number;
   is_active?: boolean;
   registration_count?: number;
+  paid_count?: number;
+  pending_count?: number;
 };
 
 type ApiEvent = {
@@ -7354,7 +7356,11 @@ type ApiEvent = {
   description?: string;
   status: EventStatus;
   public_url?: string;
+  price_paise?: number;
+  booking_closes_at?: string | null;
   registration_count?: number;
+  paid_count?: number;
+  pending_count?: number;
   slots?: ApiEventSlot[];
   created_at: string;
   updated_at: string;
@@ -7369,6 +7375,9 @@ type ApiEventRegistration = {
   lead_name: string;
   lead_email: string;
   lifecycle_stage: string;
+  payment_status?: EventRegistration['paymentStatus'];
+  amount_paise?: number;
+  paid_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -7382,6 +7391,9 @@ type ApiLeadEventRegistration = {
   slot_id: string;
   slot_label: string;
   slot_starts_at: string;
+  payment_status?: LeadEventRegistration['paymentStatus'];
+  amount_paise?: number;
+  paid_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -7403,6 +7415,8 @@ function mapEventSlot(row: ApiEventSlot): EventSlot {
     sortOrder: row.sort_order ?? 0,
     isActive: row.is_active ?? true,
     registrationCount: row.registration_count ?? 0,
+    paidCount: row.paid_count ?? undefined,
+    pendingCount: row.pending_count ?? undefined,
   };
 }
 
@@ -7414,7 +7428,11 @@ function mapEvent(row: ApiEvent): CrmEvent {
     description: row.description ?? '',
     status: row.status,
     publicUrl: row.public_url ?? '',
+    pricePaise: row.price_paise ?? 0,
+    bookingClosesAt: row.booking_closes_at ?? null,
     registrationCount: row.registration_count ?? 0,
+    paidCount: row.paid_count ?? undefined,
+    pendingCount: row.pending_count ?? undefined,
     slots: (row.slots ?? []).map(mapEventSlot),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -7431,6 +7449,9 @@ function mapEventRegistration(row: ApiEventRegistration): EventRegistration {
     leadName: row.lead_name,
     leadEmail: row.lead_email,
     lifecycleStage: row.lifecycle_stage,
+    paymentStatus: row.payment_status ?? 'not_required',
+    amountPaise: row.amount_paise ?? 0,
+    paidAt: row.paid_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -7526,6 +7547,9 @@ export async function listLeadEventRegistrations(leadId: string): Promise<LeadEv
     slotId: row.slot_id,
     slotLabel: row.slot_label,
     slotStartsAt: row.slot_starts_at,
+    paymentStatus: row.payment_status ?? 'not_required',
+    amountPaise: row.amount_paise ?? 0,
+    paidAt: row.paid_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }));

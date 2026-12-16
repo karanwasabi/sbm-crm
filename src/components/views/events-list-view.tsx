@@ -22,7 +22,7 @@ import { SectionHead } from '@/components/ui/section-head';
 import { TextInput } from '@/components/ui/text-input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
-import { eventStatusLabel, eventStatusTone, type CrmEvent, type EventStatus } from '@/types/events';
+import { eventStatusLabel, eventStatusTone, formatEventPrice, type CrmEvent, type EventStatus } from '@/types/events';
 
 type EventsListViewProps = {
   events: CrmEvent[];
@@ -146,7 +146,18 @@ export function EventsListView({ events }: EventsListViewProps) {
                     </div>
                     <p className="mt-2 text-[12px] text-slate-600">
                       {event.registrationCount.toLocaleString('en-IN')} registrations
+                      {event.pricePaise > 0 && event.paidCount != null
+                        ? ` · ${event.paidCount.toLocaleString('en-IN')} paid`
+                        : ''}
+                      {event.pricePaise > 0 && event.pendingCount != null
+                        ? ` · ${event.pendingCount.toLocaleString('en-IN')} pending`
+                        : ''}
                     </p>
+                    {event.pricePaise > 0 ? (
+                      <p className="mt-1 text-[12px] font-medium text-slate-700">
+                        {formatEventPrice(event.pricePaise)}
+                      </p>
+                    ) : null}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         size="sm"
@@ -186,6 +197,9 @@ export function EventsListView({ events }: EventsListViewProps) {
                           {event.name}
                         </Link>
                         <div className="text-[11px] text-slate-400">/{event.slug}</div>
+                        {event.pricePaise > 0 ? (
+                          <div className="text-[11px] text-slate-600">{formatEventPrice(event.pricePaise)}</div>
+                        ) : null}
                       </DataTableCell>
                       <DataTableCell>
                         <Pill tone={eventStatusTone(event.status)}>{eventStatusLabel(event.status)}</Pill>
@@ -193,6 +207,12 @@ export function EventsListView({ events }: EventsListViewProps) {
                       <DataTableCell>
                         <span className="text-[12px] text-slate-600">
                           {event.registrationCount.toLocaleString('en-IN')}
+                          {event.pricePaise > 0 && event.paidCount != null
+                            ? ` · ${event.paidCount.toLocaleString('en-IN')} paid`
+                            : ''}
+                          {event.pricePaise > 0 && event.pendingCount != null
+                            ? ` · ${event.pendingCount.toLocaleString('en-IN')} pending`
+                            : ''}
                         </span>
                       </DataTableCell>
                       <DataTableCell className="text-right">

@@ -46,6 +46,8 @@ import {
   normalizeCoachTriggerConfig,
   normalizeEventTriggerConfig,
   buildEventTriggerConfig,
+  buildEventSlotBeforeStartTriggerConfig,
+  isEventTriggerType,
   normalizeRenewalTriggerConfig,
   buildRenewalTriggerConfig,
   parseRenewalTriggerCategories,
@@ -340,8 +342,11 @@ export function AutomationBuilder({
     if (automation?.triggerType === 'coach_assigned') {
       return normalizeCoachTriggerConfig(automation.triggerConfig);
     }
-    if (automation?.triggerType === 'event_signup') {
-      return normalizeEventTriggerConfig(automation.triggerConfig);
+    if (automation?.triggerType && isEventTriggerType(automation.triggerType)) {
+      return normalizeEventTriggerConfig(
+        automation.triggerConfig,
+        automation.triggerType === 'event_slot_before_start'
+      );
     }
     if (!automation) {
       return normalizeStageTriggerConfig(undefined, { applyDefaults: true });
@@ -420,8 +425,7 @@ export function AutomationBuilder({
         };
       })
     );
-    invalidateValidation();
-  }, [triggerType, setNodes, invalidateValidation]);
+  }, [triggerType, setNodes]);
 
   useEffect(() => {
     if (lastGraphStructureKey.current === graphStructureKey) {
@@ -631,7 +635,14 @@ export function AutomationBuilder({
     if (triggerType === 'coach_assigned') {
       return { coach_user_id: triggerConfigString(triggerConfig.coach_user_id).trim() };
     }
-    if (triggerType === 'event_signup') {
+    if (triggerType === 'event_slot_before_start') {
+      return buildEventSlotBeforeStartTriggerConfig(
+        triggerConfigString(triggerConfig.event_id),
+        triggerConfigString(triggerConfig.slot_id),
+        triggerConfigString(triggerConfig.minutes_before)
+      );
+    }
+    if (isEventTriggerType(triggerType)) {
       return buildEventTriggerConfig(
         triggerConfigString(triggerConfig.event_id),
         triggerConfigString(triggerConfig.slot_id)
@@ -651,8 +662,10 @@ export function AutomationBuilder({
       setTriggerConfig(normalizeTagTriggerConfig(saved.triggerConfig));
     } else if (saved.triggerType === 'coach_assigned') {
       setTriggerConfig(normalizeCoachTriggerConfig(saved.triggerConfig));
-    } else if (saved.triggerType === 'event_signup') {
-      setTriggerConfig(normalizeEventTriggerConfig(saved.triggerConfig));
+    } else if (isEventTriggerType(saved.triggerType)) {
+      setTriggerConfig(
+        normalizeEventTriggerConfig(saved.triggerConfig, saved.triggerType === 'event_slot_before_start')
+      );
     } else if (saved.triggerType === 'renewal_payment_received') {
       setTriggerConfig(normalizeRenewalTriggerConfig(saved.triggerConfig));
     }
@@ -954,6 +967,7 @@ export function AutomationBuilder({
                 value={triggerType}
                 onChange={(next) => {
                   const value = next as AutomationTriggerType;
+                  invalidateValidation();
                   setTriggerType(value);
                   if (value === 'stage_changed') {
                     setTriggerConfig((current) => {
@@ -979,12 +993,12 @@ export function AutomationBuilder({
                       return normalizeCoachTriggerConfig(undefined);
                     });
                   }
-                  if (value === 'event_signup') {
+                  if (isEventTriggerType(value)) {
                     setTriggerConfig((current) => {
-                      if ('event_id' in current) {
-                        return current;
-                      }
-                      return normalizeEventTriggerConfig(undefined);
+                      const eventConfig = 'event_id' in current ? current : normalizeEventTriggerConfig(undefined);
+                      return value === 'event_slot_before_start'
+                        ? { ...eventConfig, minutes_before: triggerConfigString(eventConfig.minutes_before) || '60' }
+                        : eventConfig;
                     });
                   }
                   if (value === 'tag_added') {
@@ -1044,12 +1058,14 @@ export function AutomationBuilder({
                 />
               </Field>
             ) : null}
-            {triggerType === 'event_signup' ? (
+            {isEventTriggerType(triggerType) ? (
               <>
                 <Field label="Event" className="min-w-[220px]">
                   <SearchableSelect
                     value={triggerConfigString(triggerConfig.event_id)}
-                    onChange={(eventId) => setTriggerConfig({ event_id: eventId, slot_id: '' })}
+                    onChange={(eventId) =>
+                      setTriggerConfig((current) => ({ ...current, event_id: eventId, slot_id: '' }))
+                    }
                     options={eventTriggerSelectOptions}
                     placeholder="Any event"
                     searchPlaceholder="Search events…"
@@ -1071,6 +1087,18 @@ export function AutomationBuilder({
                       disabled={isGraphLocked}
                       className="w-full text-sm"
                       popoverClassName="w-[var(--anchor-width)]"
+                    />
+                  </Field>
+                ) : null}
+                {triggerType === 'event_slot_before_start' ? (
+                  <Field label="Minutes before start" className="min-w-[170px]">
+                    <TextInput
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={triggerConfigString(triggerConfig.minutes_before)}
+                      onChange={(value) => setTriggerConfig((current) => ({ ...current, minutes_before: value }))}
+                      disabled={isGraphLocked}
                     />
                   </Field>
                 ) : null}

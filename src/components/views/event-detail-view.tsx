@@ -29,8 +29,10 @@ import { LIFECYCLE_STAGES } from '@/lib/lifecycle-stages';
 import type { LifecycleStage } from '@/types/crm';
 import {
   EVENT_STATUS_OPTIONS,
+  eventPaymentStatusLabel,
   eventStatusLabel,
   eventStatusTone,
+  formatEventPrice,
   type CrmEvent,
   type EventRegistration,
   type EventStatus,
@@ -165,6 +167,14 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
           subtitle={`${event.registrationCount.toLocaleString('en-IN')} registrations`}
           right={<Pill tone={eventStatusTone(event.status)}>{eventStatusLabel(event.status)}</Pill>}
         />
+        {event.pricePaise > 0 ? (
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <span className="font-semibold text-slate-800">{formatEventPrice(event.pricePaise)}</span>
+            {event.paidCount != null ? <span>· {event.paidCount.toLocaleString('en-IN')} paid</span> : null}
+            {event.pendingCount != null ? <span>· {event.pendingCount.toLocaleString('en-IN')} pending</span> : null}
+            {event.bookingClosesAt ? <span>· Booking closes {formatDateTimeIST(event.bookingClosesAt)}</span> : null}
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Name">
             <TextInput value={name} onChange={setName} disabled={pending} />
@@ -251,6 +261,12 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                     </div>
                     <p className="mt-2 text-[12px] text-slate-600">
                       {slot.registrationCount.toLocaleString('en-IN')} registrations
+                      {event.pricePaise > 0 && slot.paidCount != null
+                        ? ` · ${slot.paidCount.toLocaleString('en-IN')} paid`
+                        : ''}
+                      {event.pricePaise > 0 && slot.pendingCount != null
+                        ? ` · ${slot.pendingCount.toLocaleString('en-IN')} pending`
+                        : ''}
                     </p>
                     <Button
                       size="sm"
@@ -286,6 +302,12 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                       <DataTableCell>
                         <span className="text-[12px] text-slate-600">
                           {slot.registrationCount.toLocaleString('en-IN')}
+                          {event.pricePaise > 0 && slot.paidCount != null
+                            ? ` · ${slot.paidCount.toLocaleString('en-IN')} paid`
+                            : ''}
+                          {event.pricePaise > 0 && slot.pendingCount != null
+                            ? ` · ${slot.pendingCount.toLocaleString('en-IN')} pending`
+                            : ''}
                         </span>
                       </DataTableCell>
                       <DataTableCell>
@@ -317,8 +339,8 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
           title="Registrations"
           subtitle={
             registrations.length >= 500
-              ? 'Showing the latest 500 registrations'
-              : `${registrations.length.toLocaleString('en-IN')} registered`
+              ? `Showing the latest 500 of ${event.registrationCount.toLocaleString('en-IN')} registrations`
+              : `${event.registrationCount.toLocaleString('en-IN')} registered`
           }
         />
         {registrations.length === 0 ? (
@@ -338,12 +360,23 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                     <p className="mt-1 truncate text-[12px] text-slate-600">{registration.leadEmail}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-[12px] text-slate-600">{registration.slotLabel}</span>
+                      {event.pricePaise > 0 || registration.paymentStatus !== 'not_required' ? (
+                        <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                          {eventPaymentStatusLabel(registration.paymentStatus)}
+                        </Pill>
+                      ) : null}
                       {registration.lifecycleStage in LIFECYCLE_STAGES ? (
                         <StagePill stage={registration.lifecycleStage as LifecycleStage} />
                       ) : (
                         <span className="text-[12px] text-slate-500">{registration.lifecycleStage}</span>
                       )}
                     </div>
+                    {registration.amountPaise > 0 ? (
+                      <p className="mt-1 text-[12px] text-slate-600">
+                        {formatEventPrice(registration.amountPaise)}
+                        {registration.paidAt ? ` · Paid ${formatDateTimeIST(registration.paidAt)}` : ''}
+                      </p>
+                    ) : null}
                     <p className="mt-1 text-[11px] text-slate-400">{formatDateTimeIST(registration.createdAt)}</p>
                   </div>
                 ))}
@@ -356,6 +389,9 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                   <DataTableHeaderCell className="min-w-[200px]">Email</DataTableHeaderCell>
                   <DataTableHeaderCell className="min-w-[140px]">Slot</DataTableHeaderCell>
                   <DataTableHeaderCell className="w-[120px]">Stage</DataTableHeaderCell>
+                  {event.pricePaise > 0 ? (
+                    <DataTableHeaderCell className="min-w-[160px]">Payment</DataTableHeaderCell>
+                  ) : null}
                   <DataTableHeaderCell className="min-w-[160px]">Registered</DataTableHeaderCell>
                 </DataTableHead>
                 <DataTableBody>
@@ -382,6 +418,19 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                           <span className="text-[12px] text-slate-500">{registration.lifecycleStage}</span>
                         )}
                       </DataTableCell>
+                      {event.pricePaise > 0 ? (
+                        <DataTableCell>
+                          <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                            {eventPaymentStatusLabel(registration.paymentStatus)}
+                          </Pill>
+                          {registration.amountPaise > 0 ? (
+                            <p className="mt-1 text-[11px] text-slate-600">
+                              {formatEventPrice(registration.amountPaise)}
+                              {registration.paidAt ? ` · Paid ${formatDateTimeIST(registration.paidAt)}` : ''}
+                            </p>
+                          ) : null}
+                        </DataTableCell>
+                      ) : null}
                       <DataTableCell>
                         <span className="text-[12px] text-slate-500">{formatDateTimeIST(registration.createdAt)}</span>
                       </DataTableCell>

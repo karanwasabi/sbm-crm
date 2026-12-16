@@ -11,6 +11,9 @@ export type AutomationTriggerType =
   | 'referrer_referral_submitted'
   | 'coach_assigned'
   | 'event_signup'
+  | 'event_payment_abandoned'
+  | 'event_payment_received'
+  | 'event_slot_before_start'
   | 'star_cashback_completed'
   | 'referral_converted';
 
@@ -205,6 +208,9 @@ export const TRIGGER_LABELS: Record<AutomationTriggerType, string> = {
   referrer_referral_submitted: 'Referrer referral submitted',
   coach_assigned: 'Coach assigned or changed',
   event_signup: 'Event sign-up',
+  event_payment_abandoned: 'Event payment abandoned',
+  event_payment_received: 'Event payment received',
+  event_slot_before_start: 'Before event slot starts',
   star_cashback_completed: 'Star cashback reward processed',
   referral_converted: 'Referral converted (reward)',
 };
@@ -352,18 +358,32 @@ export function normalizeCoachTriggerConfig(
 export type AutomationEventTriggerConfig = {
   event_id?: string;
   slot_id?: string;
+  minutes_before?: number | string;
 };
 
-/** Parse saved event_signup trigger config. Empty event_id = "Any event"; empty slot_id = "Any slot". */
+export const EVENT_TRIGGER_TYPES: readonly AutomationTriggerType[] = [
+  'event_signup',
+  'event_payment_abandoned',
+  'event_payment_received',
+  'event_slot_before_start',
+];
+
+export function isEventTriggerType(triggerType: AutomationTriggerType): boolean {
+  return EVENT_TRIGGER_TYPES.includes(triggerType);
+}
+
+/** Empty event_id = "Any event"; empty slot_id = "Any slot". */
 export function normalizeEventTriggerConfig(
-  raw?: Record<string, unknown> | AutomationEventTriggerConfig | null
+  raw?: Record<string, unknown> | AutomationEventTriggerConfig | null,
+  beforeStart = false
 ): Record<string, string> {
   const eventId = raw?.event_id;
   const slotId = raw?.slot_id;
-  return {
+  const config = {
     event_id: eventId != null && String(eventId).trim() !== '' ? String(eventId).trim() : '',
     slot_id: slotId != null && String(slotId).trim() !== '' ? String(slotId).trim() : '',
   };
+  return beforeStart ? { ...config, minutes_before: String(raw?.minutes_before ?? 60) } : config;
 }
 
 /** Build the saved trigger config; omits empty keys so the backend sees { event_id?, slot_id? }. */
@@ -376,6 +396,19 @@ export function buildEventTriggerConfig(eventId: string, slotId: string): Record
     if (slot) config.slot_id = slot;
   }
   return config;
+}
+
+export function buildEventSlotBeforeStartTriggerConfig(
+  eventId: string,
+  slotId: string,
+  minutesBefore: string
+): Record<string, string | number> {
+  const value = minutesBefore.trim();
+  const minutes = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(minutes) || minutes < 1) {
+    throw new Error('Minutes before start must be a positive whole number.');
+  }
+  return { ...buildEventTriggerConfig(eventId, slotId), minutes_before: minutes };
 }
 
 export function lifecycleStageLabel(slug: string): string {

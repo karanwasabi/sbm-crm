@@ -1,4 +1,17 @@
 export type EventStatus = 'draft' | 'published' | 'archived';
+export type EventPaymentStatus = 'not_required' | 'pending' | 'paid';
+
+export function formatEventPrice(paise: number): string {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(
+    paise / 100
+  );
+}
+
+export function eventPaymentStatusLabel(status: EventPaymentStatus): string {
+  if (status === 'paid') return 'Paid';
+  if (status === 'pending') return 'Payment pending';
+  return 'Free registration';
+}
 
 export const EVENT_STATUS_OPTIONS: { value: EventStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
@@ -14,6 +27,8 @@ export type EventSlot = {
   sortOrder: number;
   isActive: boolean;
   registrationCount: number;
+  paidCount?: number;
+  pendingCount?: number;
 };
 
 export type CrmEvent = {
@@ -23,7 +38,11 @@ export type CrmEvent = {
   description: string;
   status: EventStatus;
   publicUrl: string;
+  pricePaise: number;
+  bookingClosesAt: string | null;
   registrationCount: number;
+  paidCount?: number;
+  pendingCount?: number;
   slots: EventSlot[];
   createdAt: string;
   updatedAt: string;
@@ -38,6 +57,9 @@ export type EventRegistration = {
   leadName: string;
   leadEmail: string;
   lifecycleStage: string;
+  paymentStatus: EventPaymentStatus;
+  amountPaise: number;
+  paidAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -51,6 +73,9 @@ export type LeadEventRegistration = {
   slotId: string;
   slotLabel: string;
   slotStartsAt: string;
+  paymentStatus: EventPaymentStatus;
+  amountPaise: number;
+  paidAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
