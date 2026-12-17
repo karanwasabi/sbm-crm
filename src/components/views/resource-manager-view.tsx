@@ -119,6 +119,17 @@ function suggestSlugFromTitle(title: string): string {
     .slice(0, 70);
 }
 
+// Keep a trailing hyphen while typing. Stripping it on each keystroke makes "-" vanish
+// before the next character, so "hello-world" can never be entered.
+function sanitizeSlugInput(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 70);
+}
+
 function emptyCitation(): ResourceCitation {
   return { text: '', url: '' };
 }
@@ -416,8 +427,11 @@ function ResourceFormDialog({
       toast({ message: 'Title and tag are required.', variant: 'error' });
       return;
     }
-    if (form.kind === 'youtube' && !form.youtubeUrl.trim()) {
-      toast({ message: 'YouTube URL or video ID is required.', variant: 'error' });
+    if (form.kind === 'youtube' && !extractYouTubeVideoId(form.youtubeUrl)) {
+      toast({
+        message: 'Paste a YouTube watch, youtu.be, shorts, or embed link.',
+        variant: 'error',
+      });
       return;
     }
     if (mode === 'create' && form.kind === 'pdf' && !form.pdfFile) {
@@ -439,13 +453,15 @@ function ResourceFormDialog({
           thumbnailUrl = youtubeThumbnailFromInput(form.youtubeUrl) || thumbnailUrl;
         }
 
-        const slug = form.slug.trim() || suggestSlugFromTitle(title);
+        const slug = suggestSlugFromTitle(form.slug) || suggestSlugFromTitle(title);
         const payload: CreateAdminResourceInput = {
           category: form.category,
           kind: form.kind,
           title,
           tag,
-          slug: slug || null,
+          // An untouched slug is a suggestion. Leave it unset so a taken name gets a suffix
+          // instead of a hard "slug already in use" rejection.
+          slug: mode === 'create' && !slugTouched ? null : slug || null,
           summary: form.summary.trim() || null,
           // Empty string clears an existing thumbnail on update; null/omit leaves it alone on backend create.
           thumbnail_url: thumbnailUrl || (mode === 'edit' ? '' : null),
@@ -463,10 +479,18 @@ function ResourceFormDialog({
         }
 
         if (mode === 'create') {
-          await createAdminResourceAction(payload);
+          const saved = await createAdminResourceAction(payload);
+          if (saved.error) {
+            toast({ message: saved.error, variant: 'error' });
+            return;
+          }
           toast({ message: 'Resource created.', variant: 'success' });
         } else if (resource) {
-          await patchAdminResourceAction(resource.id, payload);
+          const saved = await patchAdminResourceAction(resource.id, payload);
+          if (saved.error) {
+            toast({ message: saved.error, variant: 'error' });
+            return;
+          }
           toast({ message: 'Resource updated.', variant: 'success' });
         }
 
@@ -550,7 +574,7 @@ function ResourceFormDialog({
               value={form.slug}
               onChange={(value) => {
                 setSlugTouched(true);
-                setForm((prev) => ({ ...prev, slug: suggestSlugFromTitle(value) }));
+                setForm((prev) => ({ ...prev, slug: sanitizeSlugInput(value) }));
               }}
               placeholder="aug-protein-worksheet"
             />

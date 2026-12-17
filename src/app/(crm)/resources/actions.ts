@@ -24,16 +24,29 @@ export async function listAdminResourcesAction(category?: ResourceCategory) {
   return listAdminResources(category);
 }
 
+function actionErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message.trim() ? error.message : fallback;
+}
+
 export async function createAdminResourceAction(input: CreateAdminResourceInput) {
-  const result = await createAdminResource(input);
-  revalidatePath('/resources');
-  return result;
+  try {
+    const resource = await createAdminResource(input);
+    revalidatePath('/resources');
+    return { resource };
+  } catch (error) {
+    // Return the message as data. A thrown server-action error is redacted in production.
+    return { error: actionErrorMessage(error, 'Failed to create resource.') };
+  }
 }
 
 export async function patchAdminResourceAction(id: string, input: PatchAdminResourceInput) {
-  const result = await patchAdminResource(id, input);
-  revalidatePath('/resources');
-  return result;
+  try {
+    const resource = await patchAdminResource(id, input);
+    revalidatePath('/resources');
+    return { resource };
+  } catch (error) {
+    return { error: actionErrorMessage(error, 'Failed to update resource.') };
+  }
 }
 
 export async function deleteAdminResourceAction(id: string) {
