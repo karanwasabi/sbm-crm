@@ -7378,6 +7378,7 @@ type ApiEventRegistration = {
   payment_status?: EventRegistration['paymentStatus'];
   amount_paise?: number;
   paid_at?: string | null;
+  is_test?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -7394,6 +7395,7 @@ type ApiLeadEventRegistration = {
   payment_status?: LeadEventRegistration['paymentStatus'];
   amount_paise?: number;
   paid_at?: string | null;
+  is_test?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -7452,6 +7454,7 @@ function mapEventRegistration(row: ApiEventRegistration): EventRegistration {
     paymentStatus: row.payment_status ?? 'not_required',
     amountPaise: row.amount_paise ?? 0,
     paidAt: row.paid_at ?? null,
+    isTest: Boolean(row.is_test),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -7550,9 +7553,26 @@ export async function listLeadEventRegistrations(leadId: string): Promise<LeadEv
     paymentStatus: row.payment_status ?? 'not_required',
     amountPaise: row.amount_paise ?? 0,
     paidAt: row.paid_at ?? null,
+    isTest: Boolean(row.is_test),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }));
+}
+
+export async function createPaidEventTestBookerLink(): Promise<{ url: string; expiresAt: string }> {
+  const response = await requireApiFetch('/admin/paid-events/test-booker-link', { method: 'POST' });
+  if (!response.ok) await parseApiError(response, 'Failed to open the test booker.');
+  const payload = (await response.json()) as { url: string; expires_at: string };
+  return { url: payload.url, expiresAt: payload.expires_at };
+}
+
+export async function createEventTestBookerLink(eventId: string): Promise<{ url: string; expiresAt: string }> {
+  const response = await requireApiFetch(`/admin/events/${encodeURIComponent(eventId)}/test-booker-link`, {
+    method: 'POST',
+  });
+  if (!response.ok) await parseApiError(response, 'Failed to open the test booker.');
+  const payload = (await response.json()) as { url: string; expires_at: string };
+  return { url: payload.url, expiresAt: payload.expires_at };
 }
 
 export const listEventOptions = cache(async (): Promise<EventOption[]> => {

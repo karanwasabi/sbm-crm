@@ -60,6 +60,7 @@ export type EventRegistration = {
   paymentStatus: EventPaymentStatus;
   amountPaise: number;
   paidAt: string | null;
+  isTest: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -76,6 +77,7 @@ export type LeadEventRegistration = {
   paymentStatus: EventPaymentStatus;
   amountPaise: number;
   paidAt: string | null;
+  isTest: boolean;
   createdAt: string;
   updatedAt: string;
 };

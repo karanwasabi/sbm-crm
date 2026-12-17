@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createEvent, createEventSlot, updateEvent, updateEventSlot } from '@/utils/api';
+import { createEvent, createEventSlot, createEventTestBookerLink, updateEvent, updateEventSlot } from '@/utils/api';
 import type { CreateEventInput, CreateEventSlotInput, UpdateEventInput, UpdateEventSlotInput } from '@/types/events';
 
 export async function createEventAction(input: CreateEventInput) {
@@ -28,4 +28,8 @@ export async function updateEventSlotAction(eventId: string, slotId: string, inp
   const result = await updateEventSlot(eventId, slotId, input);
   revalidatePath(`/events/${eventId}`);
   return result;
+}
+
+export async function openEventTestBookerAction(eventId: string) {
+  return createEventTestBookerLink(eventId);
 }

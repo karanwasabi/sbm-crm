@@ -5,7 +5,7 @@ import { Mail, MessageCircle, Plus, RefreshCw, Send, Workflow } from 'lucide-rea
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { syncWhatsAppTemplatesAction } from '@/app/(crm)/communications/actions';
+import { openPaidEventTestBookerAction, syncWhatsAppTemplatesAction } from '@/app/(crm)/communications/actions';
 import { WhatsAppAccountSelect } from '@/components/comms/whatsapp-account-select';
 import { BulkSendListRow } from '@/components/comms/bulk-send-list-row';
 import { CommsHeaderStats } from '@/components/comms/comms-header-stats';
@@ -20,6 +20,7 @@ import { AutomationListRow } from '@/components/comms/automation-list-row';
 import { Card } from '@/components/ui/card';
 import { SectionHead } from '@/components/ui/section-head';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { CrmPageLayout } from '@/components/layout/crm/crm-page-layout';
 import { cn } from '@/lib/cn';
 import {
@@ -97,6 +98,7 @@ type CommunicationsViewProps = {
   whatsAppDefaultAccountId?: string;
   whatsAppAccountLocked?: boolean;
   selectedWhatsAppAccountId?: string;
+  showPaidEventTestBooker?: boolean;
 };
 
 type CommsNavTone = 'violet' | 'indigo' | 'green';
@@ -201,12 +203,15 @@ export function CommunicationsView({
   whatsAppDefaultAccountId = '',
   whatsAppAccountLocked = false,
   selectedWhatsAppAccountId: initialWhatsAppAccountId = '',
+  showPaidEventTestBooker = false,
 }: CommunicationsViewProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [isSyncing, startSync] = useTransition();
+  const [isOpeningTestBooker, startTestBooker] = useTransition();
   const [selectedWhatsAppAccountId, setSelectedWhatsAppAccountId] = useState(() =>
     resolveWhatsAppAccountId(
       searchParams.get(WA_ACCOUNT_SEARCH_PARAM) ?? initialWhatsAppAccountId,
@@ -370,14 +375,39 @@ export function CommunicationsView({
           subtitle={contentSubtitle}
           right={
             isAutomations ? (
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                onClick={() => router.push(commsAutomationHref('new'))}
-              >
-                New automation
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {showPaidEventTestBooker ? (
+                  <Button
+                    variant="light"
+                    size="sm"
+                    loading={isOpeningTestBooker}
+                    loadingLabel="Opening…"
+                    onClick={() => {
+                      startTestBooker(async () => {
+                        try {
+                          const { url } = await openPaidEventTestBookerAction();
+                          window.open(url, '_blank', 'noopener,noreferrer');
+                        } catch (error) {
+                          toast({
+                            message: error instanceof Error ? error.message : 'Could not open the test booker.',
+                            variant: 'error',
+                          });
+                        }
+                      });
+                    }}
+                  >
+                    Test 20 Dec booking
+                  </Button>
+                ) : null}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={() => router.push(commsAutomationHref('new'))}
+                >
+                  New automation
+                </Button>
+              </div>
             ) : tab === 'templates' ? (
               <div className="flex flex-wrap items-center gap-2">
                 {isWhatsApp && canSyncWhatsAppTemplates ? (

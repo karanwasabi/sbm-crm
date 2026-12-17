@@ -1,5 +1,6 @@
 'use server';
 
+import { isCRMAdmin } from '@/lib/access';
 import {
   createEmailTemplate,
   updateEmailTemplate,
@@ -13,6 +14,7 @@ import {
   deactivateWhatsAppTemplate,
   sendWhatsAppTemplateTest,
   syncWhatsAppTemplates,
+  createPaidEventTestBookerLink,
   createAutomation,
   updateAutomation,
   getAutomation,
@@ -33,6 +35,7 @@ import {
   listWhatsAppSends,
   listWhatsAppAccounts,
   listWhatsAppTemplates,
+  getMyAccess,
   ApiError,
   type EmailTemplate,
   type WhatsAppTemplate,
@@ -382,6 +385,14 @@ export async function listBulkLeadWhatsAppSendJobSendsAction(
     const message = error instanceof ApiError ? error.message : 'Failed to load bulk WhatsApp send recipients.';
     return { data: null, error: message };
   }
+}
+
+export async function openPaidEventTestBookerAction() {
+  const access = await getMyAccess();
+  if (!isCRMAdmin(access.roles)) {
+    throw new Error('Admin access required.');
+  }
+  return createPaidEventTestBookerLink();
 }
 
 export async function listWhatsAppSendsAction(options?: {

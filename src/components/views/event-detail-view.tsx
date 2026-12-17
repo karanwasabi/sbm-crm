@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { createEventSlotAction, updateEventAction, updateEventSlotAction } from '@/app/(crm)/events/actions';
+import {
+  createEventSlotAction,
+  openEventTestBookerAction,
+  updateEventAction,
+  updateEventSlotAction,
+} from '@/app/(crm)/events/actions';
 import {
   DataTable,
   DataTableBody,
@@ -153,6 +158,20 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
     }
   };
 
+  const handleTestBooker = () => {
+    startTransition(async () => {
+      try {
+        const { url } = await openEventTestBookerAction(event.id);
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } catch (error) {
+        toast({
+          message: error instanceof Error ? error.message : 'Could not open the test booker.',
+          variant: 'error',
+        });
+      }
+    });
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -200,6 +219,11 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
               <Button size="sm" variant="light" onClick={() => void handleCopy()} disabled={!event.publicUrl}>
                 Copy
               </Button>
+              {event.pricePaise > 0 ? (
+                <Button size="sm" variant="light" onClick={handleTestBooker} disabled={pending}>
+                  Test booker
+                </Button>
+              ) : null}
             </div>
           </Field>
           <Field label="Description" className="md:col-span-2">
@@ -360,7 +384,9 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                     <p className="mt-1 truncate text-[12px] text-slate-600">{registration.leadEmail}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-[12px] text-slate-600">{registration.slotLabel}</span>
-                      {event.pricePaise > 0 || registration.paymentStatus !== 'not_required' ? (
+                      {registration.isTest ? (
+                        <Pill tone="neutral">Test · ₹0</Pill>
+                      ) : event.pricePaise > 0 || registration.paymentStatus !== 'not_required' ? (
                         <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
                           {eventPaymentStatusLabel(registration.paymentStatus)}
                         </Pill>
@@ -420,10 +446,14 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                       </DataTableCell>
                       {event.pricePaise > 0 ? (
                         <DataTableCell>
-                          <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
-                            {eventPaymentStatusLabel(registration.paymentStatus)}
-                          </Pill>
-                          {registration.amountPaise > 0 ? (
+                          {registration.isTest ? (
+                            <Pill tone="neutral">Test · ₹0</Pill>
+                          ) : (
+                            <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                              {eventPaymentStatusLabel(registration.paymentStatus)}
+                            </Pill>
+                          )}
+                          {!registration.isTest && registration.amountPaise > 0 ? (
                             <p className="mt-1 text-[11px] text-slate-600">
                               {formatEventPrice(registration.amountPaise)}
                               {registration.paidAt ? ` · Paid ${formatDateTimeIST(registration.paidAt)}` : ''}

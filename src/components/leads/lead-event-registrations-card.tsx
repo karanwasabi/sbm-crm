@@ -69,7 +69,11 @@ export function LeadEventRegistrationsCard({
                 <li key={slot.id} className="rounded-lg bg-white px-2.5 py-2">
                   <p className="text-[13px] font-semibold text-slate-800">{slot.slotLabel}</p>
                   <p className="mt-0.5 text-[11px] text-slate-500">Signed up {formatDateTimeIST(slot.createdAt)}</p>
-                  {slot.paymentStatus !== 'not_required' ? (
+                  {slot.isTest ? (
+                    <div className="mt-2">
+                      <Pill tone="neutral">Test · ₹0</Pill>
+                    </div>
+                  ) : slot.paymentStatus !== 'not_required' ? (
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
                       <Pill tone={slot.paymentStatus === 'paid' ? 'success' : 'warn'}>
                         {eventPaymentStatusLabel(slot.paymentStatus)}
