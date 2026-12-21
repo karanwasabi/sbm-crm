@@ -1,5 +1,5 @@
 export type EventStatus = 'draft' | 'published' | 'archived';
-export type EventPaymentStatus = 'not_required' | 'pending' | 'paid';
+export type EventPaymentStatus = 'not_required' | 'pending' | 'paid' | 'cancelled';
 
 export function formatEventPrice(paise: number): string {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(
@@ -10,6 +10,7 @@ export function formatEventPrice(paise: number): string {
 export function eventPaymentStatusLabel(status: EventPaymentStatus): string {
   if (status === 'paid') return 'Paid';
   if (status === 'pending') return 'Payment pending';
+  if (status === 'cancelled') return 'Cancelled';
   return 'Free registration';
 }
 
@@ -43,6 +44,8 @@ export type CrmEvent = {
   registrationCount: number;
   paidCount?: number;
   pendingCount?: number;
+  cancelledCount?: number;
+  cancelledRefundPaise?: number;
   slots: EventSlot[];
   createdAt: string;
   updatedAt: string;

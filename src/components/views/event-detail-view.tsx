@@ -191,6 +191,12 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
             <span className="font-semibold text-slate-800">{formatEventPrice(event.pricePaise)}</span>
             {event.paidCount != null ? <span>· {event.paidCount.toLocaleString('en-IN')} paid</span> : null}
             {event.pendingCount != null ? <span>· {event.pendingCount.toLocaleString('en-IN')} pending</span> : null}
+            {event.cancelledCount ? (
+              <span>
+                · {event.cancelledCount.toLocaleString('en-IN')} cancelled
+                {event.cancelledRefundPaise ? ` · ${formatEventPrice(event.cancelledRefundPaise)} refunded` : ''}
+              </span>
+            ) : null}
             {event.bookingClosesAt ? <span>· Booking closes {formatDateTimeIST(event.bookingClosesAt)}</span> : null}
           </div>
         ) : null}
@@ -387,7 +393,15 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                       {registration.isTest ? (
                         <Pill tone="neutral">Test · ₹0</Pill>
                       ) : event.pricePaise > 0 || registration.paymentStatus !== 'not_required' ? (
-                        <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                        <Pill
+                          tone={
+                            registration.paymentStatus === 'paid'
+                              ? 'success'
+                              : registration.paymentStatus === 'cancelled'
+                                ? 'danger'
+                                : 'warn'
+                          }
+                        >
                           {eventPaymentStatusLabel(registration.paymentStatus)}
                         </Pill>
                       ) : null}
@@ -449,7 +463,15 @@ export function EventDetailView({ event, registrations }: EventDetailViewProps) 
                           {registration.isTest ? (
                             <Pill tone="neutral">Test · ₹0</Pill>
                           ) : (
-                            <Pill tone={registration.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                            <Pill
+                              tone={
+                                registration.paymentStatus === 'paid'
+                                  ? 'success'
+                                  : registration.paymentStatus === 'cancelled'
+                                    ? 'danger'
+                                    : 'warn'
+                              }
+                            >
                               {eventPaymentStatusLabel(registration.paymentStatus)}
                             </Pill>
                           )}

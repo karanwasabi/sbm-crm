@@ -7361,6 +7361,8 @@ type ApiEvent = {
   registration_count?: number;
   paid_count?: number;
   pending_count?: number;
+  cancelled_count?: number;
+  cancelled_refund_paise?: number;
   slots?: ApiEventSlot[];
   created_at: string;
   updated_at: string;
@@ -7435,6 +7437,8 @@ function mapEvent(row: ApiEvent): CrmEvent {
     registrationCount: row.registration_count ?? 0,
     paidCount: row.paid_count ?? undefined,
     pendingCount: row.pending_count ?? undefined,
+    cancelledCount: row.cancelled_count ?? undefined,
+    cancelledRefundPaise: row.cancelled_refund_paise ?? undefined,
     slots: (row.slots ?? []).map(mapEventSlot),
     createdAt: row.created_at,
     updatedAt: row.updated_at,

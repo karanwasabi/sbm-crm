@@ -75,7 +75,15 @@ export function LeadEventRegistrationsCard({
                     </div>
                   ) : slot.paymentStatus !== 'not_required' ? (
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
-                      <Pill tone={slot.paymentStatus === 'paid' ? 'success' : 'warn'}>
+                      <Pill
+                        tone={
+                          slot.paymentStatus === 'paid'
+                            ? 'success'
+                            : slot.paymentStatus === 'cancelled'
+                              ? 'danger'
+                              : 'warn'
+                        }
+                      >
                         {eventPaymentStatusLabel(slot.paymentStatus)}
                       </Pill>
                       {slot.amountPaise > 0 ? <span>{formatEventPrice(slot.amountPaise)}</span> : null}

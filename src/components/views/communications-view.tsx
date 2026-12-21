@@ -396,7 +396,7 @@ export function CommunicationsView({
                       });
                     }}
                   >
-                    Test 20 Dec booking
+                    Test 3 Jan booking
                   </Button>
                 ) : null}
                 <Button
