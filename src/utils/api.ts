@@ -280,6 +280,15 @@ type ApiLeadResponse = {
     referrer_email: string;
     referrer_name: string;
   } | null;
+  care_contacts?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    phone: string;
+    country_code?: string | null;
+    whatsapp_recipient: 'parent' | 'care_contact' | 'both';
+    source_event_slug?: string | null;
+  }[];
   payment_pending?: {
     checkout_session_id: string;
     program_name: string;
@@ -918,6 +927,20 @@ function mapLeadDetail(row: ApiLeadResponse): import('@/types/crm').LeadDetail {
           referrerName: row.referred_by.referrer_name,
         }
       : null,
+    careContacts: (row.care_contacts ?? []).map((contact) => {
+      const firstName = contact.first_name.trim();
+      const lastName = contact.last_name.trim();
+      return {
+        id: contact.id,
+        firstName,
+        lastName,
+        name: `${firstName} ${lastName}`.trim(),
+        phone: contact.phone,
+        countryCode: contact.country_code?.trim() || null,
+        whatsappRecipient: contact.whatsapp_recipient,
+        sourceEventSlug: contact.source_event_slug?.trim() || null,
+      };
+    }),
   };
 }
 

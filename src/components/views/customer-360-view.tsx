@@ -16,6 +16,7 @@ import { PointAAssessmentCard } from '@/components/crm/point-a-assessment-card';
 import { LeadDataSuggestionsCard } from '@/components/leads/lead-data-suggestions-card';
 import { DuplicateContactCard } from '@/components/leads/duplicate-contact-card';
 import { IntakeAnswersCard } from '@/components/leads/intake-answers-card';
+import { LeadCareContactCard } from '@/components/leads/lead-care-contact-card';
 import { LeadEventRegistrationsCard } from '@/components/leads/lead-event-registrations-card';
 import { LeadTagsCard } from '@/components/leads/lead-tags-card';
 import { ManualIntakeRecordsCard } from '@/components/crm/manual-intake-records-card';
@@ -393,7 +394,7 @@ export function Customer360View({
   const sendWhatsAppState = getSendWhatsAppState({
     whatsappFlags,
     whatsappTemplates,
-    hasPhone: Boolean(contact.phone),
+    hasPhone: Boolean(contact.phone) || lead.careContacts.some((careContact) => Boolean(careContact.phone)),
   });
   const canMutate = lead.canMutate;
   const canOpenConvonite = canMutate && Boolean(contact.phone) && whatsappFlags.sendsEnabled;
@@ -497,6 +498,7 @@ export function Customer360View({
         <ActivityTimeline events={lead.timeline} />
         <div className="flex w-full flex-col items-start gap-4">
           <LeadEventRegistrationsCard registrations={eventRegistrations} canLinkToEvents={canSyncPayment} />
+          <LeadCareContactCard careContacts={lead.careContacts ?? []} />
           <IntakeAnswersCard customFields={lead.customFields ?? {}} />
           {canMutate ? (
             <LeadDataSuggestionsCard leadId={lead.id} suggestions={lead.fieldSuggestions} onUpdated={refresh} />

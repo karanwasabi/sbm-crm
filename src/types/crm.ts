@@ -323,6 +323,18 @@ export type LeadDetail = Lead & {
   cohortId?: string | null;
   cohortName?: string | null;
   referredBy?: LeadReferredBy | null;
+  careContacts: LeadCareContact[];
+};
+
+export type LeadCareContact = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  phone: string;
+  countryCode: string | null;
+  whatsappRecipient: 'parent' | 'care_contact' | 'both';
+  sourceEventSlug: string | null;
 };
 
 export type MembershipTransferMatch = 'none' | 'lead_only' | 'user_only' | 'lead_and_user';
