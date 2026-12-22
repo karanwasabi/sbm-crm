@@ -5,6 +5,7 @@ import type { LifestyleAuditBookingOutcome, LifestyleAuditSettingsPatch } from '
 import {
   cancelLifestyleAuditBooking,
   createLifestyleAuditTestBookerLink,
+  getLifestyleAuditCalendarConflicts,
   getLifestyleAuditReassignOptions,
   listLifestyleAuditBookings,
   patchLifestyleAuditSettings,
@@ -32,6 +33,10 @@ export async function saveLifestyleAuditSettingsAction(input: LifestyleAuditSett
   const result = await patchLifestyleAuditSettings(input);
   revalidatePath('/lifestyle-audit');
   return result;
+}
+
+export async function loadLifestyleAuditCalendarConflictsAction(params?: { from?: string; to?: string }) {
+  return getLifestyleAuditCalendarConflicts(params);
 }
 
 export async function loadLifestyleAuditBookingsAction(params?: {

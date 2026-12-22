@@ -113,3 +113,47 @@ export type LifestyleAuditBookingsPage = {
   limit: number;
   offset: number;
 };
+
+export type LifestyleAuditBookedConflict = {
+  bookingId: string;
+  fullName: string;
+  email: string;
+  slotDate: string;
+  localTime: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  isTest: boolean;
+  coachUserId: string;
+  coachEmail: string;
+  coachFirstName: string | null;
+  coachLastName: string | null;
+};
+
+export type LifestyleAuditSlotCapacityCoach = {
+  userId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+};
+
+export type LifestyleAuditSlotCapacityRisk = {
+  slotDate: string;
+  localTime: string;
+  startsAt: string;
+  endsAt: string;
+  assignedCount: number;
+  busyCount: number;
+  allCoachesBusy: boolean;
+  busyCoaches: LifestyleAuditSlotCapacityCoach[];
+};
+
+export type LifestyleAuditCalendarConflicts = {
+  from: string;
+  to: string;
+  timezone: string;
+  calendarSync: boolean;
+  booked: LifestyleAuditBookedConflict[];
+  slotCapacity: LifestyleAuditSlotCapacityRisk[];
+  conflictCount: number;
+};

@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
   cancelLifestyleAuditBookingAction,
   loadLifestyleAuditBookingsAction,
+  loadLifestyleAuditCalendarConflictsAction,
   loadLifestyleAuditReassignOptionsAction,
   openLifestyleAuditTestBookerAction,
   reassignLifestyleAuditBookingAction,
@@ -13,6 +14,7 @@ import {
   setLifestyleAuditBookingOutcomeAction,
   syncLifestyleAuditBookingCalendarAction,
 } from '@/app/(crm)/lifestyle-audit/actions';
+import { FilterChip } from '@/components/ui/filter-chip';
 import { TabBar } from '@/components/crm/tab-bar';
 import {
   DataTable,
@@ -40,13 +42,16 @@ import { TextInput } from '@/components/ui/text-input';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
 import type {
+  LifestyleAuditBookedConflict,
   LifestyleAuditBooking,
   LifestyleAuditBookingsPage,
+  LifestyleAuditCalendarConflicts,
   LifestyleAuditCoachOption,
   LifestyleAuditReassignOption,
   LifestyleAuditSchedule,
   LifestyleAuditScheduleSlot,
   LifestyleAuditSettings,
+  LifestyleAuditSlotCapacityCoach,
   LifestyleAuditTemplateField,
 } from '@/types/lifestyle-audit';
 
@@ -213,6 +218,109 @@ function isPastStart(b: LifestyleAuditBooking): boolean {
   return Number.isFinite(t) && t <= Date.now();
 }
 
+function ymdInTimeZone(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function addDaysYmd(ymd: string, days: number): string {
+  const [year, month, day] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+function mondayOnOrBefore(ymd: string): string {
+  const [year, month, day] = ymd.split('-').map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return addDaysYmd(ymd, -((weekday + 6) % 7));
+}
+
+function minYmd(a: string, b: string): string {
+  return a < b ? a : b;
+}
+
+type ConflictWeekOption = {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+};
+
+function conflictWeekOptions(timeZone: string, horizonDays: number): ConflictWeekOption[] {
+  const today = ymdInTimeZone(new Date(), timeZone);
+  const thisMonday = mondayOnOrBefore(today);
+  const horizon = horizonDays > 0 ? horizonDays : 21;
+  const maxTo = addDaysYmd(today, horizon);
+  const options: ConflictWeekOption[] = [
+    {
+      id: 'default',
+      label: 'This & next week',
+      from: thisMonday,
+      to: minYmd(addDaysYmd(thisMonday, 13), maxTo),
+    },
+    {
+      id: 'this',
+      label: 'This week',
+      from: thisMonday,
+      to: minYmd(addDaysYmd(thisMonday, 6), maxTo),
+    },
+    {
+      id: 'next',
+      label: 'Next week',
+      from: addDaysYmd(thisMonday, 7),
+      to: minYmd(addDaysYmd(thisMonday, 13), maxTo),
+    },
+  ];
+  for (let start = addDaysYmd(thisMonday, 14); start <= maxTo; start = addDaysYmd(start, 7)) {
+    options.push({
+      id: start,
+      label: `Week of ${start}`,
+      from: start,
+      to: minYmd(addDaysYmd(start, 6), maxTo),
+    });
+  }
+  return options.filter((option) => option.from <= option.to && option.from <= maxTo);
+}
+
+function conflictCoachName(
+  coach: Pick<LifestyleAuditSlotCapacityCoach, 'firstName' | 'lastName' | 'email' | 'userId'>
+): string {
+  const name = [coach.firstName, coach.lastName].filter(Boolean).join(' ').trim();
+  return name || coach.email || coach.userId;
+}
+
+function bookedConflictCoachName(row: LifestyleAuditBookedConflict): string {
+  return conflictCoachName({
+    firstName: row.coachFirstName,
+    lastName: row.coachLastName,
+    email: row.coachEmail,
+    userId: row.coachUserId,
+  });
+}
+
+function applyCalendarConflictFlags(
+  page: LifestyleAuditBookingsPage,
+  conflictIds: Set<string>
+): LifestyleAuditBookingsPage {
+  return {
+    ...page,
+    bookings: page.bookings.map((booking) => ({
+      ...booking,
+      calendarConflict: conflictIds.has(booking.id),
+    })),
+  };
+}
+
+function conflictWindowLabel(option: ConflictWeekOption | undefined): string {
+  if (!option || option.id === 'default') return 'this week and next';
+  if (option.id === 'this') return 'this week';
+  if (option.id === 'next') return 'next week';
+  return `the week of ${option.from}`;
+}
+
 type TemplateOption = { id: string; name: string; status: string };
 
 type Props = {
@@ -250,6 +358,30 @@ export function LifestyleAuditView({
   const [reassignOptions, setReassignOptions] = useState<LifestyleAuditReassignOption[]>([]);
   const [reassignCoachId, setReassignCoachId] = useState('');
   const [reassignLoading, setReassignLoading] = useState(false);
+  const conflictWeeks = useMemo(
+    () =>
+      conflictWeekOptions(
+        initialSchedule.settings.timezone || 'Asia/Kolkata',
+        initialSchedule.settings.bookingHorizonDays
+      ),
+    [initialSchedule.settings.bookingHorizonDays, initialSchedule.settings.timezone]
+  );
+  const [conflictWeekId, setConflictWeekId] = useState(conflictWeeks[0]?.id ?? 'default');
+  const [conflicts, setConflicts] = useState<LifestyleAuditCalendarConflicts | null>(null);
+  const [conflictsLoading, setConflictsLoading] = useState(true);
+  const [conflictIdsByWeek, setConflictIdsByWeek] = useState<Record<string, string[]>>({});
+  const selectedConflictWeek = conflictWeeks.find((week) => week.id === conflictWeekId) ?? conflictWeeks[0];
+  const conflictBookingIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const weekIds of Object.values(conflictIdsByWeek)) {
+      for (const id of weekIds) ids.add(id);
+    }
+    return ids;
+  }, [conflictIdsByWeek]);
+  const flaggedBookingsPage = useMemo(
+    () => applyCalendarConflictFlags(bookingsPage, conflictBookingIds),
+    [bookingsPage, conflictBookingIds]
+  );
 
   const coachOptions = useMemo(() => coaches.map((c) => ({ value: c.userId, label: coachLabel(c) })), [coaches]);
   const reassignSelectOptions = useMemo(() => {
@@ -410,12 +542,14 @@ export function LifestyleAuditView({
     });
   };
 
-  const refreshBookings = (next?: { status?: string; coachUserId?: string }) => {
+  const refreshBookings = (next?: { status?: string; coachUserId?: string; from?: string; to?: string }) => {
     const status = next?.status ?? statusFilter;
     const coachUserId = next?.coachUserId ?? coachFilter;
     startTransition(async () => {
       try {
         const page = await loadLifestyleAuditBookingsAction({
+          from: next?.from,
+          to: next?.to,
           status: status || undefined,
           coachUserId: coachUserId || undefined,
           limit: 50,
@@ -431,12 +565,61 @@ export function LifestyleAuditView({
     });
   };
 
+  const loadConflicts = (week: ConflictWeekOption | undefined) => {
+    if (!week) return;
+    setConflictsLoading(true);
+    void loadLifestyleAuditCalendarConflictsAction({ from: week.from, to: week.to })
+      .then((result) => {
+        setConflicts(result);
+        setConflictIdsByWeek((prev) => ({
+          ...prev,
+          [week.id]: result.booked.map((row) => row.bookingId),
+        }));
+      })
+      .catch((error) => {
+        toast({
+          message: error instanceof Error ? error.message : 'Failed to load calendar conflicts.',
+          variant: 'error',
+        });
+      })
+      .finally(() => setConflictsLoading(false));
+  };
+
+  useEffect(() => {
+    const week = conflictWeeks.find((item) => item.id === 'default') ?? conflictWeeks[0];
+    if (!week) return;
+    let cancelled = false;
+    void loadLifestyleAuditCalendarConflictsAction({ from: week.from, to: week.to })
+      .then((result) => {
+        if (cancelled) return;
+        setConflicts(result);
+        setConflictIdsByWeek((prev) => ({
+          ...prev,
+          [week.id]: result.booked.map((row) => row.bookingId),
+        }));
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        toast({
+          message: error instanceof Error ? error.message : 'Failed to load calendar conflicts.',
+          variant: 'error',
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setConflictsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [conflictWeeks, toast]);
+
   const cancelBooking = (id: string) => {
     startTransition(async () => {
       try {
         await cancelLifestyleAuditBookingAction(id);
         toast({ message: 'Booking cancelled.', variant: 'success' });
         refreshBookings();
+        loadConflicts(selectedConflictWeek);
       } catch (error) {
         toast({
           message: error instanceof Error ? error.message : 'Failed to cancel booking.',
@@ -482,6 +665,34 @@ export function LifestyleAuditView({
       .finally(() => setReassignLoading(false));
   };
 
+  const showConflictBooking = (bookingId: string, slotDate: string) => {
+    const existing = bookingsPage.bookings.find((booking) => booking.id === bookingId);
+    if (existing) {
+      openReassign(existing);
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const page = await loadLifestyleAuditBookingsAction({
+          from: slotDate,
+          to: slotDate,
+          limit: 50,
+          offset: 0,
+        });
+        setBookingsPage(page);
+        const booking = page.bookings.find((row) => row.id === bookingId);
+        if (booking && (booking.status === 'hold' || booking.status === 'confirmed')) {
+          openReassign(booking);
+        }
+      } catch (error) {
+        toast({
+          message: error instanceof Error ? error.message : 'Failed to load booking.',
+          variant: 'error',
+        });
+      }
+    });
+  };
+
   const submitReassign = () => {
     if (!reassignBooking || !reassignCoachId) return;
     startTransition(async () => {
@@ -490,6 +701,7 @@ export function LifestyleAuditView({
         toast({ message: 'Coach reassigned.', variant: 'success' });
         setReassignBooking(null);
         refreshBookings();
+        loadConflicts(selectedConflictWeek);
       } catch (error) {
         toast({
           message: error instanceof Error ? error.message : 'Failed to reassign coach.',
@@ -505,6 +717,118 @@ export function LifestyleAuditView({
 
       {tab === 'Bookings' ? (
         <div className="flex flex-col gap-4">
+          <Card className={conflicts && conflicts.conflictCount > 0 ? 'border-amber-200 bg-amber-50/60' : undefined}>
+            <SectionHead
+              title="Calendar conflicts"
+              subtitle={
+                conflictsLoading
+                  ? `Checking coach calendars for ${conflictWindowLabel(selectedConflictWeek)}…`
+                  : conflicts && !conflicts.calendarSync
+                    ? 'Google Calendar sync is off, so coach conflicts cannot be checked.'
+                    : `Booked calls and unused slots where a coach’s Google Calendar overlaps. Later weeks load only when selected.`
+              }
+              right={
+                <Button
+                  type="button"
+                  variant="light"
+                  disabled={conflictsLoading}
+                  onClick={() => loadConflicts(selectedConflictWeek)}
+                >
+                  Recheck
+                </Button>
+              }
+            />
+            <div className="mb-4 flex flex-wrap gap-2">
+              {conflictWeeks.map((week) => (
+                <FilterChip
+                  key={week.id}
+                  active={week.id === conflictWeekId}
+                  pending={conflictsLoading && week.id === conflictWeekId}
+                  onClick={() => {
+                    if (week.id === conflictWeekId) return;
+                    setConflictWeekId(week.id);
+                    setConflicts(null);
+                    loadConflicts(week);
+                  }}
+                >
+                  {week.label}
+                </FilterChip>
+              ))}
+            </div>
+            {conflictsLoading && !conflicts ? (
+              <p className="text-sm text-slate-500">Loading calendar conflicts…</p>
+            ) : conflicts && conflicts.conflictCount === 0 ? (
+              <p className="text-sm text-slate-600">
+                No calendar conflicts {conflictWindowLabel(selectedConflictWeek)}.
+              </p>
+            ) : conflicts ? (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm font-semibold text-amber-950">
+                  {conflicts.conflictCount} calendar conflict{conflicts.conflictCount === 1 ? '' : 's'}{' '}
+                  {conflictWindowLabel(selectedConflictWeek)}
+                </p>
+                {[
+                  ...new Set([
+                    ...conflicts.booked.map((row) => row.slotDate),
+                    ...conflicts.slotCapacity.map((row) => row.slotDate),
+                  ]),
+                ]
+                  .sort()
+                  .map((date) => (
+                    <div key={date} className="rounded-2xl border border-amber-100 bg-white/80 p-3">
+                      <div className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{date}</div>
+                      <div className="flex flex-col gap-2">
+                        {conflicts.booked
+                          .filter((row) => row.slotDate === date)
+                          .map((row) => (
+                            <div
+                              key={row.bookingId}
+                              className="flex flex-wrap items-start justify-between gap-2 text-sm"
+                            >
+                              <div>
+                                <div className="font-medium text-slate-800">
+                                  {row.localTime} IST · {row.fullName}
+                                  {row.isTest ? ' (test)' : ''}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  Booked call · {bookedConflictCoachName(row)} has another calendar event
+                                </div>
+                              </div>
+                              {row.status === 'hold' || row.status === 'confirmed' ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={pending}
+                                  onClick={() => showConflictBooking(row.bookingId, row.slotDate)}
+                                >
+                                  Change coach
+                                </Button>
+                              ) : null}
+                            </div>
+                          ))}
+                        {conflicts.slotCapacity
+                          .filter((row) => row.slotDate === date)
+                          .map((row) => (
+                            <div key={`${row.slotDate}-${row.localTime}`} className="text-sm">
+                              <div className="font-medium text-slate-800">{row.localTime} IST · unused slot</div>
+                              <div className="text-xs text-slate-500">
+                                {row.allCoachesBusy
+                                  ? `All assigned coaches busy — this slot will not be bookable`
+                                  : `${row.busyCount} of ${row.assignedCount} coaches busy`}
+                                {': '}
+                                {row.busyCoaches.map((coach) => conflictCoachName(coach)).join(', ')}
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">Calendar conflicts could not be loaded.</p>
+            )}
+          </Card>
+
           <Card>
             <SectionHead
               title="Bookings"
@@ -531,7 +855,15 @@ export function LifestyleAuditView({
                   >
                     Open test booker
                   </Button>
-                  <Button type="button" variant="light" onClick={() => refreshBookings()} disabled={pending}>
+                  <Button
+                    type="button"
+                    variant="light"
+                    onClick={() => {
+                      refreshBookings();
+                      loadConflicts(selectedConflictWeek);
+                    }}
+                    disabled={pending}
+                  >
                     Refresh
                   </Button>
                 </div>
@@ -575,12 +907,12 @@ export function LifestyleAuditView({
                 <DataTableHeaderCell>Actions</DataTableHeaderCell>
               </DataTableHead>
               <DataTableBody>
-                {bookingsPage.bookings.length === 0 ? (
+                {flaggedBookingsPage.bookings.length === 0 ? (
                   <DataTableRow>
                     <DataTableCell colSpan={8}>No bookings yet.</DataTableCell>
                   </DataTableRow>
                 ) : (
-                  bookingsPage.bookings.map((b) => (
+                  flaggedBookingsPage.bookings.map((b) => (
                     <DataTableRow key={b.id}>
                       <DataTableCell>
                         <div className="font-medium text-slate-800">{b.slotDate}</div>
@@ -689,7 +1021,7 @@ export function LifestyleAuditView({
               </DataTableBody>
             </DataTable>
             <div className="border-t border-slate-100 px-4 py-2.5 text-xs font-medium text-slate-500">
-              Showing {bookingsPage.bookings.length} of {bookingsPage.total}
+              Showing {flaggedBookingsPage.bookings.length} of {flaggedBookingsPage.total}
             </div>
           </Card>
         </div>

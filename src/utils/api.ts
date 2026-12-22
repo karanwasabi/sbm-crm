@@ -7906,6 +7906,96 @@ export async function listLifestyleAuditCoachOptions(): Promise<
   }));
 }
 
+type ApiLifestyleAuditBookedConflict = {
+  booking_id: string;
+  full_name: string;
+  email: string;
+  slot_date: string;
+  local_time: string;
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  is_test?: boolean;
+  coach_user_id: string;
+  coach_email: string;
+  coach_first_name: string | null;
+  coach_last_name: string | null;
+};
+
+type ApiLifestyleAuditSlotCapacityRisk = {
+  slot_date: string;
+  local_time: string;
+  starts_at: string;
+  ends_at: string;
+  assigned_count: number;
+  busy_count: number;
+  all_coaches_busy: boolean;
+  busy_coaches?: Array<{
+    user_id: string;
+    email: string;
+    first_name: string | null;
+    last_name: string | null;
+  }>;
+};
+
+export async function getLifestyleAuditCalendarConflicts(params?: {
+  from?: string;
+  to?: string;
+}): Promise<import('@/types/lifestyle-audit').LifestyleAuditCalendarConflicts> {
+  const qs = new URLSearchParams();
+  if (params?.from) qs.set('from', params.from);
+  if (params?.to) qs.set('to', params.to);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const response = await requireApiFetch(`/admin/lifestyle-audit/calendar-conflicts${suffix}`);
+  if (!response.ok) await parseApiError(response, 'Failed to load calendar conflicts.');
+  const payload = (await response.json()) as {
+    from?: string;
+    to?: string;
+    timezone?: string;
+    calendar_sync?: boolean;
+    booked?: ApiLifestyleAuditBookedConflict[];
+    slot_capacity?: ApiLifestyleAuditSlotCapacityRisk[];
+    conflict_count?: number;
+  };
+  return {
+    from: payload.from ?? '',
+    to: payload.to ?? '',
+    timezone: payload.timezone ?? 'Asia/Kolkata',
+    calendarSync: Boolean(payload.calendar_sync),
+    booked: (payload.booked ?? []).map((row) => ({
+      bookingId: row.booking_id,
+      fullName: row.full_name,
+      email: row.email,
+      slotDate: row.slot_date,
+      localTime: row.local_time,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      status: row.status,
+      isTest: Boolean(row.is_test),
+      coachUserId: row.coach_user_id,
+      coachEmail: row.coach_email,
+      coachFirstName: row.coach_first_name,
+      coachLastName: row.coach_last_name,
+    })),
+    slotCapacity: (payload.slot_capacity ?? []).map((row) => ({
+      slotDate: row.slot_date,
+      localTime: row.local_time,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      assignedCount: row.assigned_count,
+      busyCount: row.busy_count,
+      allCoachesBusy: Boolean(row.all_coaches_busy),
+      busyCoaches: (row.busy_coaches ?? []).map((coach) => ({
+        userId: coach.user_id,
+        email: coach.email,
+        firstName: coach.first_name,
+        lastName: coach.last_name,
+      })),
+    })),
+    conflictCount: payload.conflict_count ?? 0,
+  };
+}
+
 export async function listLifestyleAuditBookings(params?: {
   from?: string;
   to?: string;
