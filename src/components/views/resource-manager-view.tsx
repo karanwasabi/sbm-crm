@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Copy, FileText, Pencil, Plus, Star, Trash2, Vid
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import {
+  assignAdminResourceCohortsAction,
   createAdminResourceAction,
   createResourceUploadUrlAction,
   deleteAdminResourceAction,
@@ -343,6 +344,98 @@ function ResourceTableTimestamp({ iso }: { iso: string }) {
     <span className="text-slate-600 tabular-nums" title={formatDateTimeIST(iso)}>
       {formatRelativeTime(iso)}
     </span>
+  );
+}
+
+function liveCohortLabel(resource: AdminResource) {
+  const names = resource.liveCohorts.map((cohort) => cohort.name.trim()).filter(Boolean);
+  return names.length > 0 ? names.join(', ') : 'No live cohorts';
+}
+
+type PickerSortKey = 'updatedAt' | 'title' | 'createdAt';
+
+const PICKER_SORT_OPTIONS: { id: PickerSortKey; label: string }[] = [
+  { id: 'updatedAt', label: 'Last updated' },
+  { id: 'title', label: 'Title' },
+  { id: 'createdAt', label: 'Added' },
+];
+
+function PickerResourceList({
+  resources,
+  category,
+  assignmentsByCategory,
+  query,
+  sortKey,
+  onPick,
+}: {
+  resources: AdminResource[];
+  category: ResourceCategory;
+  assignmentsByCategory: Record<ResourceCategory, CohortAssignment[]>;
+  query: string;
+  sortKey: PickerSortKey;
+  onPick: (resourceId: string) => void;
+}) {
+  const assignedIds = new Set(
+    RESOURCE_CATEGORIES.flatMap((item) =>
+      (assignmentsByCategory[item.id] ?? []).map((assignment) => assignment.resourceId)
+    )
+  );
+  const needle = query.trim().toLowerCase();
+  const visible = resources
+    .filter((resource) => resource.category === category && resource.published && !assignedIds.has(resource.id))
+    .filter((resource) => {
+      if (!needle) return true;
+      return resource.title.toLowerCase().includes(needle) || resource.tag.toLowerCase().includes(needle);
+    })
+    .slice()
+    .sort((left, right) => {
+      if (sortKey === 'title') {
+        return left.title.localeCompare(right.title, undefined, { sensitivity: 'base' });
+      }
+      const leftValue = sortKey === 'createdAt' ? left.createdAt : left.updatedAt;
+      const rightValue = sortKey === 'createdAt' ? right.createdAt : right.updatedAt;
+      return compareResourceSortValues(
+        Number.isNaN(Date.parse(leftValue)) ? -1 : Date.parse(leftValue),
+        Number.isNaN(Date.parse(rightValue)) ? -1 : Date.parse(rightValue),
+        'desc'
+      );
+    });
+
+  if (visible.length === 0) {
+    return (
+      <p className="px-2 py-6 text-center text-sm text-slate-500">
+        {needle ? 'No published resources match that search.' : 'No published resources left to add in this category.'}
+      </p>
+    );
+  }
+
+  return (
+    <>
+      {visible.map((resource) => (
+        <button
+          key={resource.id}
+          type="button"
+          onClick={() => onPick(resource.id)}
+          className="flex w-full items-start gap-2 rounded-lg px-2 py-2.5 text-left text-sm hover:bg-slate-50"
+        >
+          {resource.kind === 'youtube' ? (
+            <Video className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+          ) : (
+            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-slate-800">{resource.title}</span>
+            <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
+              {resource.tag ? <span>{resource.tag}</span> : null}
+              <span>{kindLabel(resource.kind)}</span>
+              <span>
+                Updated <ResourceTableTimestamp iso={resource.updatedAt} />
+              </span>
+            </span>
+          </span>
+        </button>
+      ))}
+    </>
   );
 }
 
@@ -761,6 +854,134 @@ function ResourceFormDialog({
   );
 }
 
+function AssignToCohortsDialog({
+  resource,
+  programCohorts,
+  onOpenChange,
+  onAssigned,
+}: {
+  resource: AdminResource | null;
+  programCohorts: ProgramCohortOption[];
+  onOpenChange: (open: boolean) => void;
+  onAssigned: () => void;
+}) {
+  const { toast } = useToast();
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pending, startTransition] = useTransition();
+
+  const cohortChoices = useMemo(
+    () =>
+      programCohorts.flatMap((program) =>
+        program.cohorts.map((cohort) => ({
+          ...cohort,
+          programName: program.name,
+        }))
+      ),
+    [programCohorts]
+  );
+  const liveIds = useMemo(
+    () => cohortChoices.filter((cohort) => cohort.isLive).map((cohort) => cohort.id),
+    [cohortChoices]
+  );
+
+  const toggleCohort = (cohortId: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      if (checked) return current.includes(cohortId) ? current : [...current, cohortId];
+      return current.filter((id) => id !== cohortId);
+    });
+  };
+
+  const handleAssign = () => {
+    if (!resource) return;
+    if (selectedIds.length === 0) {
+      toast({ message: 'Choose at least one cohort.', variant: 'error' });
+      return;
+    }
+    startTransition(async () => {
+      const saved = await assignAdminResourceCohortsAction(resource.id, selectedIds);
+      if (saved.error) {
+        toast({ message: saved.error, variant: 'error' });
+        return;
+      }
+      const cohortCount = saved.result?.cohortCount ?? selectedIds.length;
+      toast({
+        message: cohortCount === 1 ? 'Resource added to 1 cohort.' : `Resource added to ${cohortCount} cohorts.`,
+        variant: 'success',
+      });
+      onOpenChange(false);
+      onAssigned();
+    });
+  };
+
+  return (
+    <Dialog open={Boolean(resource)} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Add to cohorts</DialogTitle>
+          <DialogDescription>
+            Place &ldquo;{resource?.title}&rdquo; at the top of its category on the selected cohorts. Resources already
+            there stay assigned and move down.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-500">
+            {selectedIds.length} cohort{selectedIds.length === 1 ? '' : 's'} selected
+          </p>
+          <Button
+            type="button"
+            variant="light"
+            size="sm"
+            disabled={liveIds.length === 0 || pending}
+            onClick={() => setSelectedIds(liveIds)}
+          >
+            Select all live
+          </Button>
+        </div>
+        <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-100">
+          {cohortChoices.length === 0 ? (
+            <p className="px-3 py-6 text-center text-sm text-slate-500">No cohorts available.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {cohortChoices.map((cohort) => (
+                <li key={cohort.id} className="px-3 py-2.5">
+                  <Checkbox
+                    checked={selectedIds.includes(cohort.id)}
+                    onChange={(checked) => toggleCohort(cohort.id, checked)}
+                    disabled={pending}
+                    label={
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span>
+                          {cohort.programName} · {cohort.name}
+                        </span>
+                        {cohort.isLive ? <Pill tone="success">Live</Pill> : null}
+                      </span>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="light" size="sm" onClick={() => onOpenChange(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            loading={pending}
+            disabled={selectedIds.length === 0}
+            onClick={handleAssign}
+          >
+            Add to selected cohorts
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ResourceManagerView({ resources, programCohorts }: ResourceManagerViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -769,6 +990,7 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
   const [createOpen, setCreateOpen] = useState(false);
   const [editResource, setEditResource] = useState<AdminResource | null>(null);
   const [deleteResource, setDeleteResource] = useState<AdminResource | null>(null);
+  const [assignResource, setAssignResource] = useState<AdminResource | null>(null);
   const [deletePending, startDeleteTransition] = useTransition();
   const [sortKey, setSortKey] = useState<ResourceLibrarySortKey>('updatedAt');
   const [sortDirection, setSortDirection] = useState<PerformanceSortDirection>('desc');
@@ -912,6 +1134,7 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
                               {CATEGORY_LABELS[resource.category] ?? resource.category} · {kindLabel(resource.kind)}
                               {resource.tag ? ` · ${resource.tag}` : ''}
                             </p>
+                            <p className="mt-1 text-[12px] text-slate-600">{liveCohortLabel(resource)}</p>
                           </div>
                         </div>
                         <div className="mt-3 flex flex-wrap gap-1">
@@ -925,6 +1148,17 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
                           >
                             <Copy className="h-4 w-4" />
                           </Button>
+                          {resource.published ? (
+                            <Button
+                              type="button"
+                              variant="light"
+                              size="sm"
+                              className="min-h-11"
+                              onClick={() => setAssignResource(resource)}
+                            >
+                              Add to cohorts
+                            </Button>
+                          ) : null}
                           <Button
                             type="button"
                             variant="ghost"
@@ -999,6 +1233,7 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
                         onSort={toggleSort}
                       />
                     </DataTableHeaderCell>
+                    <DataTableHeaderCell>Live cohorts</DataTableHeaderCell>
                     <DataTableHeaderCell>
                       <PerformanceSortableHeader
                         label="Added"
@@ -1022,7 +1257,7 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
                   <DataTableBody>
                     {sortedResources.length === 0 ? (
                       <DataTableRow>
-                        <DataTableCell colSpan={8} className="py-8 text-center text-sm text-slate-500">
+                        <DataTableCell colSpan={9} className="py-8 text-center text-sm text-slate-500">
                           No resources in this category yet.
                         </DataTableCell>
                       </DataTableRow>
@@ -1048,6 +1283,11 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
                             </Pill>
                           </DataTableCell>
                           <DataTableCell>
+                            <span className={resource.liveCohorts.length === 0 ? 'text-slate-400' : 'text-slate-700'}>
+                              {liveCohortLabel(resource)}
+                            </span>
+                          </DataTableCell>
+                          <DataTableCell>
                             <ResourceTableTimestamp iso={resource.createdAt} />
                           </DataTableCell>
                           <DataTableCell>
@@ -1055,6 +1295,16 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
                           </DataTableCell>
                           <DataTableCell className="text-right">
                             <div className="flex justify-end gap-1">
+                              {resource.published ? (
+                                <Button
+                                  type="button"
+                                  variant="light"
+                                  size="sm"
+                                  onClick={() => setAssignResource(resource)}
+                                >
+                                  Add to cohorts
+                                </Button>
+                              ) : null}
                               <Button
                                 type="button"
                                 variant="ghost"
@@ -1096,6 +1346,16 @@ export function ResourceManagerView({ resources, programCohorts }: ResourceManag
       ) : (
         <CohortAssignmentsPanel resources={resources} programCohorts={programCohorts} />
       )}
+
+      <AssignToCohortsDialog
+        key={assignResource?.id ?? 'closed'}
+        resource={assignResource}
+        programCohorts={programCohorts}
+        onOpenChange={(open) => {
+          if (!open) setAssignResource(null);
+        }}
+        onAssigned={refresh}
+      />
 
       {createOpen ? (
         <ResourceFormDialog
@@ -1168,12 +1428,21 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
   const [savePending, startSaveTransition] = useTransition();
   const [copyPending, startCopyTransition] = useTransition();
   const [addCategory, setAddCategory] = useState<ResourceCategory | null>(null);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerSort, setPickerSort] = useState<PickerSortKey>('updatedAt');
   const [copyOpen, setCopyOpen] = useState(false);
   const [copySourceProgramId, setCopySourceProgramId] = useState('');
   const [copySourceCohortId, setCopySourceCohortId] = useState('');
 
-  const selectedProgram = programCohorts.find((p) => p.id === selectedProgramId);
-  const cohortOptions = selectedProgram?.cohorts ?? [];
+  const activeProgramId = programCohorts.some((program) => program.id === selectedProgramId)
+    ? selectedProgramId
+    : (programCohorts[0]?.id ?? '');
+  const selectedProgram = programCohorts.find((p) => p.id === activeProgramId);
+  const cohortOptions = useMemo(() => selectedProgram?.cohorts ?? [], [selectedProgram]);
+  const activeCohortId =
+    selectedCohortId && cohortOptions.some((cohort) => cohort.id === selectedCohortId)
+      ? selectedCohortId
+      : defaultCohortSelectValue(cohortOptions);
   const allCohortChoices = useMemo(
     () =>
       programCohorts.flatMap((program) =>
@@ -1190,18 +1459,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
     [programCohorts]
   );
   const copySourceProgram = programCohorts.find((p) => p.id === copySourceProgramId);
-  const copySourceCohortOptions = (copySourceProgram?.cohorts ?? []).filter((cohort) => cohort.id !== selectedCohortId);
-
-  useEffect(() => {
-    if (!selectedProgramId && programCohorts[0]) {
-      setSelectedProgramId(programCohorts[0].id);
-    }
-  }, [programCohorts, selectedProgramId]);
-
-  useEffect(() => {
-    const firstCohort = defaultCohortSelectValue(cohortOptions);
-    setSelectedCohortId(firstCohort);
-  }, [selectedProgramId, cohortOptions]);
+  const copySourceCohortOptions = (copySourceProgram?.cohorts ?? []).filter((cohort) => cohort.id !== activeCohortId);
 
   const loadCohortData = useCallback(
     async (cohortId: string) => {
@@ -1231,8 +1489,8 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
   );
 
   useEffect(() => {
-    void loadCohortData(selectedCohortId);
-  }, [selectedCohortId, loadCohortData]);
+    void loadCohortData(activeCohortId);
+  }, [activeCohortId, loadCohortData]);
 
   const resourceById = useMemo(() => Object.fromEntries(resources.map((r) => [r.id, r])), [resources]);
 
@@ -1283,17 +1541,27 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
   };
 
   const handleSave = () => {
-    if (!selectedCohortId) return;
+    if (!activeCohortId) return;
     startSaveTransition(async () => {
       try {
         const categoryPayload: CohortResourceCategoryInput[] = categories.map((cat) => ({
           category: cat.id,
           visible: cat.visible,
         }));
-        await putCohortResourceCategoriesAction(selectedCohortId, categoryPayload);
-        await putCohortResourcesAction(selectedCohortId, flattenAssignments(assignmentsByCategory));
+        const categoryResult = await putCohortResourceCategoriesAction(activeCohortId, categoryPayload);
+        if (categoryResult.error) {
+          toast({ message: categoryResult.error, variant: 'error' });
+          return;
+        }
+        const resourceResult = await putCohortResourcesAction(
+          activeCohortId,
+          flattenAssignments(assignmentsByCategory)
+        );
+        if (resourceResult.error) {
+          toast({ message: resourceResult.error, variant: 'error' });
+          return;
+        }
         toast({ message: 'Cohort assignments saved.', variant: 'success' });
-        await loadCohortData(selectedCohortId);
       } catch (error) {
         toast({
           message: error instanceof Error ? error.message : 'Failed to save cohort assignments.',
@@ -1305,7 +1573,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
 
   const openCopyDialog = () => {
     const others = allCohortChoices
-      .filter((choice) => choice.cohortId !== selectedCohortId)
+      .filter((choice) => choice.cohortId !== activeCohortId)
       .map((choice) => ({
         id: choice.cohortId,
         startsOn: choice.startsOn,
@@ -1315,13 +1583,13 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
       }));
     const nextId = defaultCohortSelectValue(others);
     const fallback = others.find((choice) => choice.id === nextId) ?? others[0] ?? null;
-    setCopySourceProgramId(fallback?.programId ?? selectedProgramId);
+    setCopySourceProgramId(fallback?.programId ?? activeProgramId);
     setCopySourceCohortId(fallback?.id ?? '');
     setCopyOpen(true);
   };
 
   const handleCopyFromCohort = () => {
-    if (!selectedCohortId || !copySourceCohortId || copySourceCohortId === selectedCohortId) {
+    if (!activeCohortId || !copySourceCohortId || copySourceCohortId === activeCohortId) {
       toast({ message: 'Pick a different source cohort.', variant: 'error' });
       return;
     }
@@ -1369,8 +1637,11 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Program">
             <select
-              value={selectedProgramId}
-              onChange={(e) => setSelectedProgramId(e.target.value)}
+              value={activeProgramId}
+              onChange={(e) => {
+                setSelectedProgramId(e.target.value);
+                setSelectedCohortId('');
+              }}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-brand/20"
             >
               {programCohorts.map((program) => (
@@ -1382,7 +1653,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
           </Field>
           <Field label="Cohort">
             <select
-              value={selectedCohortId}
+              value={activeCohortId}
               onChange={(e) => setSelectedCohortId(e.target.value)}
               disabled={cohortOptions.length === 0}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-brand/20 disabled:opacity-60"
@@ -1404,7 +1675,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
             variant="light"
             size="sm"
             leftIcon={<Copy className="h-4 w-4" />}
-            disabled={!selectedCohortId || loading || allCohortChoices.length < 2}
+            disabled={!activeCohortId || loading || allCohortChoices.length < 2}
             onClick={openCopyDialog}
           >
             Copy from another cohort
@@ -1520,7 +1791,11 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
                 size="sm"
                 leftIcon={<Plus className="h-4 w-4" />}
                 disabled={availableToAdd.length === 0}
-                onClick={() => setAddCategory(catDef.id)}
+                onClick={() => {
+                  setPickerQuery('');
+                  setPickerSort('updatedAt');
+                  setAddCategory(catDef.id);
+                }}
               >
                 Add from library
               </Button>
@@ -1535,7 +1810,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
           variant="primary"
           size="sm"
           loading={savePending}
-          disabled={!selectedCohortId || loading}
+          disabled={!activeCohortId || loading}
           onClick={handleSave}
         >
           Save cohort assignments
@@ -1559,7 +1834,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
                   const programId = e.target.value;
                   setCopySourceProgramId(programId);
                   const nextCohorts =
-                    programCohorts.find((p) => p.id === programId)?.cohorts.filter((c) => c.id !== selectedCohortId) ??
+                    programCohorts.find((p) => p.id === programId)?.cohorts.filter((c) => c.id !== activeCohortId) ??
                     [];
                   setCopySourceCohortId(defaultCohortSelectValue(nextCohorts));
                 }}
@@ -1600,7 +1875,7 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
               variant="primary"
               size="sm"
               loading={copyPending}
-              disabled={!copySourceCohortId || copySourceCohortId === selectedCohortId}
+              disabled={!copySourceCohortId || copySourceCohortId === activeCohortId}
               onClick={handleCopyFromCohort}
             >
               Copy into draft
@@ -1610,37 +1885,44 @@ function CohortAssignmentsPanel({ resources, programCohorts }: CohortAssignments
       </Dialog>
 
       <Dialog open={addCategory != null} onOpenChange={(open) => !open && setAddCategory(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Add from library</DialogTitle>
             <DialogDescription>
               Choose a published resource in {addCategory ? CATEGORY_LABELS[addCategory] : 'this category'}.
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-64 overflow-y-auto">
-            {addCategory &&
-              resources
-                .filter((r) => {
-                  const assignedIds = new Set(
-                    RESOURCE_CATEGORIES.flatMap((c) => (assignmentsByCategory[c.id] ?? []).map((a) => a.resourceId))
-                  );
-                  return r.category === addCategory && r.published && !assignedIds.has(r.id);
-                })
-                .map((resource) => (
-                  <button
-                    key={resource.id}
-                    type="button"
-                    onClick={() => addAssignment(addCategory, resource.id)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left text-sm hover:bg-slate-50"
-                  >
-                    {resource.kind === 'youtube' ? (
-                      <Video className="h-4 w-4 shrink-0 text-red-500" />
-                    ) : (
-                      <FileText className="h-4 w-4 shrink-0 text-brand" />
-                    )}
-                    <span className="font-medium text-slate-800">{resource.title}</span>
-                  </button>
-                ))}
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <TextInput
+              value={pickerQuery}
+              onChange={setPickerQuery}
+              placeholder="Search title or tag"
+              aria-label="Search title or tag"
+            />
+            <select
+              value={pickerSort}
+              onChange={(event) => setPickerSort(event.target.value as PickerSortKey)}
+              aria-label="Sort resources"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-brand/20 sm:w-44"
+            >
+              {PICKER_SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="max-h-72 overflow-y-auto">
+            {addCategory ? (
+              <PickerResourceList
+                resources={resources}
+                category={addCategory}
+                assignmentsByCategory={assignmentsByCategory}
+                query={pickerQuery}
+                sortKey={pickerSort}
+                onPick={(resourceId) => addAssignment(addCategory, resourceId)}
+              />
+            ) : null}
           </div>
         </DialogContent>
       </Dialog>

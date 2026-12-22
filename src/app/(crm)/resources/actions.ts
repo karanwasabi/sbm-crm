@@ -9,6 +9,7 @@ import type {
   ResourceCategory,
 } from '@/utils/api';
 import {
+  assignAdminResourceCohorts,
   createAdminResource,
   createResourceUploadUrl,
   deleteAdminResource,
@@ -63,9 +64,13 @@ export async function getCohortResourcesAction(cohortId: string) {
 }
 
 export async function putCohortResourcesAction(cohortId: string, assignments: CohortResourceAssignmentInput[]) {
-  const result = await putCohortResources(cohortId, assignments);
-  revalidatePath('/resources');
-  return result;
+  try {
+    const result = await putCohortResources(cohortId, assignments);
+    return { result };
+  } catch (error) {
+    // Return the message as data. A thrown server-action error is redacted in production.
+    return { error: actionErrorMessage(error, 'Failed to save cohort resources.') };
+  }
 }
 
 export async function getCohortResourceCategoriesAction(cohortId: string) {
@@ -73,7 +78,20 @@ export async function getCohortResourceCategoriesAction(cohortId: string) {
 }
 
 export async function putCohortResourceCategoriesAction(cohortId: string, categories: CohortResourceCategoryInput[]) {
-  const result = await putCohortResourceCategories(cohortId, categories);
-  revalidatePath('/resources');
-  return result;
+  try {
+    const result = await putCohortResourceCategories(cohortId, categories);
+    return { result };
+  } catch (error) {
+    return { error: actionErrorMessage(error, 'Failed to save cohort resource categories.') };
+  }
+}
+
+export async function assignAdminResourceCohortsAction(resourceId: string, cohortIds: string[]) {
+  try {
+    const result = await assignAdminResourceCohorts(resourceId, cohortIds);
+    revalidatePath('/resources');
+    return { result };
+  } catch (error) {
+    return { error: actionErrorMessage(error, 'Failed to assign resource to cohorts.') };
+  }
 }

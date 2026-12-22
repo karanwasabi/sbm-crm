@@ -6063,6 +6063,11 @@ export type RelatedAdminResource = {
   thumbnailUrl: string | null;
 };
 
+export type AdminResourceLiveCohort = {
+  id: string;
+  name: string;
+};
+
 export type AdminResource = {
   id: string;
   slug: string;
@@ -6085,6 +6090,7 @@ export type AdminResource = {
   published: boolean;
   isFeatured?: boolean;
   sortOrder?: number;
+  liveCohorts: AdminResourceLiveCohort[];
   createdAt: string;
   updatedAt: string;
 };
@@ -6160,6 +6166,7 @@ type ApiResourceResponse = {
   published?: boolean | null;
   is_featured?: boolean | null;
   sort_order?: number | null;
+  live_cohorts?: Array<{ id?: string; name?: string }> | null;
   created_at?: string | null;
   updated_at?: string | null;
 };
@@ -6201,6 +6208,12 @@ function mapAdminResource(row: ApiResourceResponse): AdminResource {
     published: row.published ?? true,
     isFeatured: row.is_featured ?? undefined,
     sortOrder: row.sort_order ?? undefined,
+    liveCohorts: (row.live_cohorts ?? [])
+      .filter((cohort) => Boolean(cohort.id))
+      .map((cohort) => ({
+        id: cohort.id!,
+        name: cohort.name ?? '',
+      })),
     createdAt: row.created_at ?? '',
     updatedAt: row.updated_at ?? '',
   };
@@ -6350,6 +6363,24 @@ export async function putCohortResources(
     cohortId: payload.cohort_id,
     featured: payload.featured ? mapAdminResource(payload.featured) : null,
     resources: (payload.resources ?? []).map(mapAdminResource),
+  };
+}
+
+export async function assignAdminResourceCohorts(
+  resourceId: string,
+  cohortIds: string[]
+): Promise<{ resourceId: string; cohortCount: number }> {
+  const response = await requireApiFetch(`/admin/resources/${encodeURIComponent(resourceId)}/cohort-assignments`, {
+    method: 'POST',
+    body: JSON.stringify({ cohort_ids: cohortIds }),
+  });
+  if (!response.ok) {
+    await parseApiError(response, 'Failed to assign resource to cohorts.');
+  }
+  const payload = (await response.json()) as { resource_id?: string; cohort_count?: number };
+  return {
+    resourceId: payload.resource_id ?? resourceId,
+    cohortCount: payload.cohort_count ?? cohortIds.length,
   };
 }
 
