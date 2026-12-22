@@ -3005,6 +3005,7 @@ type ApiEnrollmentResponse = {
   status: string;
   phase?: string | null;
   amount: string;
+  last_payment_amount?: string | null;
   date: string;
   promo_code?: string | null;
   starts_on?: string | null;
@@ -3419,6 +3420,7 @@ export async function getMemberEnrollments(userId: string): Promise<import('@/ty
     batch: row.cohort_name,
     status: row.status.charAt(0).toUpperCase() + row.status.slice(1),
     amount: row.amount,
+    lastPaymentAmount: row.last_payment_amount?.trim() || null,
     date: row.date,
     promoCode: row.promo_code ?? null,
     phase: row.phase ?? null,

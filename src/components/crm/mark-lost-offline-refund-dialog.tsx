@@ -66,7 +66,8 @@ export function MarkLostOfflineRefundDialog({ leadId, item, open, onOpenChange }
           <li>Any Razorpay auto-renew mandate is cancelled immediately.</li>
           <li>Lead stage becomes Lost and stays there.</li>
           <li>
-            Activity timeline records an offline refund for the last payment{item?.amount ? ` (${item.amount})` : ''}.
+            Activity timeline records an offline refund for the last payment
+            {item?.lastPaymentAmount || item?.amount ? ` (${item.lastPaymentAmount || item.amount})` : ''}.
           </li>
         </ul>
 

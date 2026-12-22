@@ -688,6 +688,8 @@ export type ProgramHistoryItem = {
   batch: string;
   status: string;
   amount: string;
+  /** Latest payment on this enrollment. Auto-renew charges replace the original checkout total. */
+  lastPaymentAmount?: string | null;
   date: string;
   promoCode?: string | null;
   phase?: string | null;
