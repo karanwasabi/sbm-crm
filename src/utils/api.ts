@@ -2395,6 +2395,46 @@ export type CancelMembershipOfflineRefundResult = {
   alreadyEndedAccess: boolean;
 };
 
+export type RecordMembershipOfflineRefundResult = {
+  enrollmentId: string;
+  checkoutSessionId: string;
+  refundAmountPaise: number;
+  razorpayPaymentId?: string;
+  alreadyRecorded: boolean;
+};
+
+export async function recordLeadMembershipOfflineRefund(
+  leadId: string,
+  enrollmentId: string
+): Promise<RecordMembershipOfflineRefundResult> {
+  const response = await requireApiFetch(
+    `/admin/leads/${encodeURIComponent(leadId)}/membership/record-offline-refund`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enrollment_id: enrollmentId }),
+    }
+  );
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(payload?.error ?? 'Failed to record offline refund.', response.status);
+  }
+  const row = (await response.json()) as {
+    enrollment_id: string;
+    checkout_session_id: string;
+    refund_amount_paise: number;
+    razorpay_payment_id?: string;
+    already_recorded?: boolean;
+  };
+  return {
+    enrollmentId: row.enrollment_id,
+    checkoutSessionId: row.checkout_session_id,
+    refundAmountPaise: row.refund_amount_paise ?? 0,
+    razorpayPaymentId: row.razorpay_payment_id,
+    alreadyRecorded: Boolean(row.already_recorded),
+  };
+}
+
 export type CancelMembershipAutopayResult = {
   enrollmentId: string;
   checkoutSessionId: string;

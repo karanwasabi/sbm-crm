@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDownRight, ArrowUpRight, CalendarRange, CreditCard, PauseCircle, UserX } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, CalendarRange, CreditCard, PauseCircle, Undo2, UserX } from 'lucide-react';
 import { CancelAutopayDialog } from '@/components/crm/cancel-autopay-dialog';
 import { EditMembershipAccessDialog } from '@/components/crm/edit-membership-access-dialog';
 import { MarkLostOfflineRefundDialog } from '@/components/crm/mark-lost-offline-refund-dialog';
 import { MembershipPauseDialog } from '@/components/crm/membership-pause-dialog';
+import { RecordOfflineRefundDialog } from '@/components/crm/record-offline-refund-dialog';
 import {
   cancelMembershipPauseAction,
   demoteLeadToNewbieAction,
@@ -127,6 +128,7 @@ function EnrollmentRow({
   onEditAccess,
   onCancelAutopay,
   onMarkLostOfflineRefund,
+  onRecordOfflineRefund,
   onSchedulePause,
   onCancelPause,
   onEndPauseEarly,
@@ -146,6 +148,7 @@ function EnrollmentRow({
   onEditAccess?: (item: ProgramHistoryItem) => void;
   onCancelAutopay?: (item: ProgramHistoryItem) => void;
   onMarkLostOfflineRefund?: (item: ProgramHistoryItem) => void;
+  onRecordOfflineRefund?: (item: ProgramHistoryItem) => void;
   onSchedulePause?: (item: ProgramHistoryItem) => void;
   onCancelPause?: (item: ProgramHistoryItem) => void;
   onEndPauseEarly?: (item: ProgramHistoryItem) => void;
@@ -177,6 +180,12 @@ function EnrollmentRow({
     stage !== 'lost' &&
     stage !== 'transferred' &&
     (Boolean(item.accessUntil) || Boolean(item.amount && item.amount !== '—'))
+  );
+  const showRecordOfflineRefund = Boolean(
+    canEditAccess &&
+    onRecordOfflineRefund &&
+    stage !== 'transferred' &&
+    (Boolean(item.lastPaymentAmount) || Boolean(item.amount && item.amount !== '—'))
   );
 
   return (
@@ -274,6 +283,17 @@ function EnrollmentRow({
                   Cancel autopay
                 </Button>
               ) : null}
+              {showRecordOfflineRefund ? (
+                <Button
+                  type="button"
+                  variant="light"
+                  size="sm"
+                  leftIcon={<Undo2 className="h-3.5 w-3.5" />}
+                  onClick={() => onRecordOfflineRefund?.(item)}
+                >
+                  Record refund
+                </Button>
+              ) : null}
               {showMarkLostOfflineRefund ? (
                 <Button
                   type="button"
@@ -369,6 +389,17 @@ function EnrollmentRow({
               Cancel autopay
             </Button>
           ) : null}
+          {showRecordOfflineRefund ? (
+            <Button
+              type="button"
+              variant="light"
+              size="sm"
+              leftIcon={<Undo2 className="h-3.5 w-3.5" />}
+              onClick={() => onRecordOfflineRefund?.(item)}
+            >
+              Record refund
+            </Button>
+          ) : null}
           {showMarkLostOfflineRefund ? (
             <Button
               type="button"
@@ -456,6 +487,7 @@ export function ProgramHistory({
   const [editItem, setEditItem] = useState<ProgramHistoryItem | null>(null);
   const [cancelAutopayItem, setCancelAutopayItem] = useState<ProgramHistoryItem | null>(null);
   const [markLostItem, setMarkLostItem] = useState<ProgramHistoryItem | null>(null);
+  const [recordRefundItem, setRecordRefundItem] = useState<ProgramHistoryItem | null>(null);
   const [pauseItem, setPauseItem] = useState<ProgramHistoryItem | null>(null);
   const [pauseActionPendingId, setPauseActionPendingId] = useState<string | null>(null);
   const [pauseActionPending, startPauseAction] = useTransition();
@@ -648,6 +680,7 @@ export function ProgramHistory({
               onEditAccess={canEditAccess ? setEditItem : undefined}
               onCancelAutopay={canEditAccess ? setCancelAutopayItem : undefined}
               onMarkLostOfflineRefund={canEditAccess ? setMarkLostItem : undefined}
+              onRecordOfflineRefund={canEditAccess ? setRecordRefundItem : undefined}
               onSchedulePause={canManagePause ? setPauseItem : undefined}
               onCancelPause={canManagePause ? handleCancelPause : undefined}
               onEndPauseEarly={canManagePause ? handleEndPauseEarly : undefined}
@@ -684,6 +717,16 @@ export function ProgramHistory({
           open={markLostItem !== null}
           onOpenChange={(open) => {
             if (!open) setMarkLostItem(null);
+          }}
+        />
+      ) : null}
+      {leadId && canEditAccess ? (
+        <RecordOfflineRefundDialog
+          leadId={leadId}
+          item={recordRefundItem}
+          open={recordRefundItem !== null}
+          onOpenChange={(open) => {
+            if (!open) setRecordRefundItem(null);
           }}
         />
       ) : null}

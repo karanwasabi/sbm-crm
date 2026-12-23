@@ -49,6 +49,7 @@ import {
   setLeadMembershipAccessUntil,
   cancelLeadMembershipAutopay,
   cancelLeadMembershipOfflineRefund,
+  recordLeadMembershipOfflineRefund,
   scheduleMembershipPause,
   cancelMembershipPause,
   endMembershipPauseEarly,
@@ -93,6 +94,7 @@ import type {
   SetMembershipAccessResult,
   CancelMembershipAutopayResult,
   CancelMembershipOfflineRefundResult,
+  RecordMembershipOfflineRefundResult,
   MembershipPauseResult,
   SetMemberKindResult,
   PromoteToMemberResult,
@@ -708,6 +710,19 @@ export async function cancelLeadMembershipOfflineRefundAction(
     return { result, error: null };
   } catch (error) {
     const message = error instanceof ApiError ? error.message : 'Failed to mark lost with offline refund.';
+    return { result: null, error: message };
+  }
+}
+
+export async function recordLeadMembershipOfflineRefundAction(
+  leadId: string,
+  enrollmentId: string
+): Promise<{ result: RecordMembershipOfflineRefundResult | null; error: string | null }> {
+  try {
+    const result = await recordLeadMembershipOfflineRefund(leadId, enrollmentId);
+    return { result, error: null };
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : 'Failed to record offline refund.';
     return { result: null, error: message };
   }
 }
