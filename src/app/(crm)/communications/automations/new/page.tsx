@@ -22,6 +22,7 @@ export default async function NewAutomationPage() {
     listAdminResourceCohortOptions().catch(() => []),
   ]);
   const coaches = staff.active.filter((row) => row.roles.includes('coach'));
+  const activeStaff = staff.active;
 
   return (
     <CrmPageLayout className="gap-4">
@@ -40,6 +41,7 @@ export default async function NewAutomationPage() {
         whatsappTemplates={whatsappTemplates}
         tagSuggestions={tagSuggestions}
         coaches={coaches}
+        staff={activeStaff}
         events={events}
         cohortNames={automationCohortNames(cohortPrograms)}
       />

@@ -12,6 +12,7 @@ type AutomationDetailViewProps = {
   whatsappTemplates?: WhatsAppTemplate[];
   tagSuggestions: TagSuggestion[];
   coaches?: StaffMember[];
+  staff?: StaffMember[];
   events?: EventOption[];
   cohortNames?: string[];
 };
@@ -22,6 +23,7 @@ export function AutomationDetailView({
   whatsappTemplates = [],
   tagSuggestions,
   coaches = [],
+  staff = [],
   events = [],
   cohortNames = [],
 }: AutomationDetailViewProps) {
@@ -33,6 +35,7 @@ export function AutomationDetailView({
         whatsappTemplates={whatsappTemplates}
         tagSuggestions={tagSuggestions}
         coaches={coaches}
+        staff={staff}
         events={events}
         cohortNames={cohortNames}
       />

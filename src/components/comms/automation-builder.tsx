@@ -38,9 +38,13 @@ import {
   TAG_CONDITION_OPERATORS,
   TRIGGER_LABELS,
   WAIT_UNIT_OPTIONS,
+  AUTOMATION_SEND_RECIPIENT_OPTIONS,
+  automationSendStepLabel,
   cohortConditionValues,
   defaultAutomationGraph,
   deriveAutomationChannel,
+  isCoachTriggerType,
+  normalizeAutomationSendData,
   normalizeStageTriggerConfig,
   normalizeTagTriggerConfig,
   normalizeCoachTriggerConfig,
@@ -100,19 +104,30 @@ function triggerConfigString(value: string | string[] | undefined): string {
   return typeof value === 'string' ? value : '';
 }
 
+function staffDisplayName(staff: StaffMember | undefined): string {
+  if (!staff) return '';
+  const name = [staff.first_name, staff.last_name].filter(Boolean).join(' ').trim();
+  return name || staff.email;
+}
+
 function graphToFlow(
   graph: AutomationGraph,
-  templates: BuilderTemplate[]
+  templates: BuilderTemplate[],
+  staff: StaffMember[] = []
 ): { nodes: Node<BuilderNodeData>[]; edges: Edge[] } {
   const templateById = new Map(templates.map((t) => [t.id, t.name]));
+  const staffById = new Map(staff.map((row) => [row.user_id, row]));
   const nodes: Node<BuilderNodeData>[] = graph.nodes.map((node) => {
     let label = nodeLabel(node.type);
     if (node.type === 'trigger') {
       label = TRIGGER_LABELS[(node.data as { trigger_type: AutomationTriggerType }).trigger_type] ?? 'Trigger';
     }
     if (node.type === 'send_email' || node.type === 'send_whatsapp') {
-      const templateId = (node.data as AutomationSendEmailData | AutomationSendWhatsAppData).template_id;
-      label = templateId ? (templateById.get(templateId) ?? 'Select template') : 'Select template';
+      const send = normalizeAutomationSendData(node.data as AutomationSendEmailData | AutomationSendWhatsAppData);
+      const templateName = send.template_id
+        ? (templateById.get(send.template_id) ?? 'Select template')
+        : 'Select template';
+      label = automationSendStepLabel(templateName, send, staffDisplayName(staffById.get(send.staff_user_id ?? '')));
     }
     return {
       id: node.id,
@@ -161,6 +176,7 @@ export type AutomationBuilderProps = {
   whatsappTemplates?: WhatsAppTemplate[];
   tagSuggestions?: TagSuggestion[];
   coaches?: StaffMember[];
+  staff?: StaffMember[];
   events?: EventOption[];
   cohortNames?: string[];
 };
@@ -290,6 +306,7 @@ export function AutomationBuilder({
   whatsappTemplates = [],
   tagSuggestions = [],
   coaches = [],
+  staff = [],
   events = [],
   cohortNames = [],
 }: AutomationBuilderProps) {
@@ -321,7 +338,10 @@ export function AutomationBuilder({
     [whatsappTemplates]
   );
   const initialGraph = automation?.graphJson ?? defaultAutomationGraph(automation?.triggerType ?? 'lead_created');
-  const initialFlow = useMemo(() => graphToFlow(initialGraph, allTemplates), [initialGraph, allTemplates]);
+  const initialFlow = useMemo(
+    () => graphToFlow(initialGraph, allTemplates, staff),
+    [initialGraph, allTemplates, staff]
+  );
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialFlow.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialFlow.edges);
@@ -339,7 +359,7 @@ export function AutomationBuilder({
     if (automation?.triggerType === 'tag_added') {
       return normalizeTagTriggerConfig(automation.triggerConfig);
     }
-    if (automation?.triggerType === 'coach_assigned') {
+    if (automation?.triggerType && isCoachTriggerType(automation.triggerType)) {
       return normalizeCoachTriggerConfig(automation.triggerConfig);
     }
     if (automation?.triggerType && isEventTriggerType(automation.triggerType)) {
@@ -440,7 +460,10 @@ export function AutomationBuilder({
   const flowNodeTypes = useMemo(() => automationFlowNodeTypes, []);
 
   const triggerSelectOptions = useMemo(
-    () => Object.entries(TRIGGER_LABELS).map(([value, label]) => ({ value, label })),
+    () =>
+      Object.entries(TRIGGER_LABELS)
+        .filter(([value]) => value !== 'coach_assigned')
+        .map(([value, label]) => ({ value, label })),
     []
   );
 
@@ -561,12 +584,12 @@ export function AutomationBuilder({
     if (type === 'condition_group') config = { logic: 'and', conditions: [] };
     if (type === 'send_email') {
       const first = emailActiveTemplates[0];
-      config = { template_id: first?.id ?? '' };
+      config = { template_id: first?.id ?? '', recipient: 'lead' };
       label = first?.name ?? 'Select template';
     }
     if (type === 'send_whatsapp') {
       const first = whatsappActiveTemplates[0];
-      config = { template_id: first?.id ?? '' };
+      config = { template_id: first?.id ?? '', recipient: 'lead' };
       label = first?.name ?? 'Select template';
     }
     if (type === 'trigger') {
@@ -632,7 +655,7 @@ export function AutomationBuilder({
     if (triggerType === 'tag_added') {
       return { tag: triggerConfigString(triggerConfig.tag).trim() };
     }
-    if (triggerType === 'coach_assigned') {
+    if (isCoachTriggerType(triggerType)) {
       return { coach_user_id: triggerConfigString(triggerConfig.coach_user_id).trim() };
     }
     if (triggerType === 'event_slot_before_start') {
@@ -660,7 +683,7 @@ export function AutomationBuilder({
       setTriggerConfig(normalizeStageTriggerConfig(saved.triggerConfig));
     } else if (saved.triggerType === 'tag_added') {
       setTriggerConfig(normalizeTagTriggerConfig(saved.triggerConfig));
-    } else if (saved.triggerType === 'coach_assigned') {
+    } else if (isCoachTriggerType(saved.triggerType)) {
       setTriggerConfig(normalizeCoachTriggerConfig(saved.triggerConfig));
     } else if (isEventTriggerType(saved.triggerType)) {
       setTriggerConfig(
@@ -985,7 +1008,7 @@ export function AutomationBuilder({
                       return normalizeRenewalTriggerConfig(undefined);
                     });
                   }
-                  if (value === 'coach_assigned') {
+                  if (isCoachTriggerType(value)) {
                     setTriggerConfig((current) => {
                       if ('coach_user_id' in current) {
                         return current;
@@ -1104,7 +1127,7 @@ export function AutomationBuilder({
                 ) : null}
               </>
             ) : null}
-            {triggerType === 'coach_assigned' ? (
+            {isCoachTriggerType(triggerType) ? (
               <Field label="Coach" className="min-w-[220px]">
                 <SearchableSelect
                   value={triggerConfigString(triggerConfig.coach_user_id)}
@@ -1197,6 +1220,7 @@ export function AutomationBuilder({
                 whatsappTemplatesForSelect={whatsappTemplatesForSelect}
                 tagSuggestions={tagSuggestions}
                 cohortNames={cohortNames}
+                staff={staff}
                 readOnly={isGraphLocked}
                 onChange={updateSelectedConfig}
               />
@@ -1307,6 +1331,7 @@ function NodeConfigPanel({
   whatsappTemplatesForSelect,
   tagSuggestions,
   cohortNames,
+  staff,
   readOnly = false,
   onChange,
 }: {
@@ -1318,6 +1343,7 @@ function NodeConfigPanel({
   whatsappTemplatesForSelect: WhatsAppTemplate[];
   tagSuggestions: TagSuggestion[];
   cohortNames: string[];
+  staff: StaffMember[];
   readOnly?: boolean;
   onChange: (config: Record<string, unknown>, label?: string) => void;
 }) {
@@ -1378,36 +1404,104 @@ function NodeConfigPanel({
     }
 
     if (node.data.nodeType === 'send_email' || node.data.nodeType === 'send_whatsapp') {
-      const send = node.data.config as AutomationSendEmailData | AutomationSendWhatsAppData;
-      if (node.data.nodeType === 'send_whatsapp') {
-        return (
-          <Field label="WhatsApp template">
-            <WhatsAppTemplateSelect
-              templates={whatsappTemplatesForSelect}
-              value={send.template_id}
+      const send = normalizeAutomationSendData(
+        node.data.config as AutomationSendEmailData | AutomationSendWhatsAppData
+      );
+      const staffName = staffDisplayName(staff.find((row) => row.user_id === send.staff_user_id));
+      const staffRecipientSelectOptions = buildCoachSelectOptions(staff, send.staff_user_id ?? '');
+      const labelFor = (templateName: string, next = send) =>
+        automationSendStepLabel(
+          templateName,
+          next,
+          staffDisplayName(staff.find((row) => row.user_id === next.staff_user_id)) || staffName
+        );
+      const recipientFields = (
+        <>
+          <Field label="Recipient">
+            <AutomationBuilderSelect
+              value={send.recipient ?? 'lead'}
               onChange={(value) => {
-                const template = whatsappTemplatesForSelect.find((item) => item.id === value);
-                onChange({ template_id: value }, template?.name ?? 'Select template');
+                const next = normalizeAutomationSendData({
+                  ...send,
+                  recipient: value as AutomationSendEmailData['recipient'],
+                  staff_user_id: value === 'staff' ? send.staff_user_id : '',
+                });
+                const templateName =
+                  node.data.nodeType === 'send_whatsapp'
+                    ? (whatsappTemplatesForSelect.find((item) => item.id === next.template_id)?.name ??
+                      'Select template')
+                    : (emailTemplates.find((item) => item.id === next.template_id)?.name ?? 'Select template');
+                onChange(next, labelFor(templateName, next));
               }}
+              options={AUTOMATION_SEND_RECIPIENT_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
               disabled={readOnly}
-              popoverClassName="w-[var(--anchor-width)]"
             />
           </Field>
+          {send.recipient === 'staff' ? (
+            <Field label="Staff member">
+              <SearchableSelect
+                value={send.staff_user_id ?? ''}
+                onChange={(staffUserId) => {
+                  const next = normalizeAutomationSendData({ ...send, recipient: 'staff', staff_user_id: staffUserId });
+                  const templateName =
+                    node.data.nodeType === 'send_whatsapp'
+                      ? (whatsappTemplatesForSelect.find((item) => item.id === next.template_id)?.name ??
+                        'Select template')
+                      : (emailTemplates.find((item) => item.id === next.template_id)?.name ?? 'Select template');
+                  onChange(next, labelFor(templateName, next));
+                }}
+                options={staffRecipientSelectOptions}
+                placeholder="Select staff"
+                searchPlaceholder="Search staff…"
+                emptyMessage="No staff found."
+                disabled={readOnly}
+                className="w-full text-sm"
+                popoverClassName="w-[var(--anchor-width)]"
+              />
+            </Field>
+          ) : null}
+        </>
+      );
+      if (node.data.nodeType === 'send_whatsapp') {
+        return (
+          <div className="flex flex-col gap-3">
+            <Field label="WhatsApp template">
+              <WhatsAppTemplateSelect
+                templates={whatsappTemplatesForSelect}
+                value={send.template_id}
+                onChange={(value) => {
+                  const template = whatsappTemplatesForSelect.find((item) => item.id === value);
+                  const next = { ...send, template_id: value };
+                  onChange(next, labelFor(template?.name ?? 'Select template', next));
+                }}
+                disabled={readOnly}
+                popoverClassName="w-[var(--anchor-width)]"
+              />
+            </Field>
+            {recipientFields}
+          </div>
         );
       }
       return (
-        <Field label="Email template">
-          <AutomationBuilderSelect
-            value={send.template_id}
-            onChange={(value) => {
-              const template = emailTemplates.find((item) => item.id === value);
-              onChange({ template_id: value }, template?.name ?? 'Select template');
-            }}
-            options={templateOptions}
-            placeholder="Select template"
-            disabled={readOnly}
-          />
-        </Field>
+        <div className="flex flex-col gap-3">
+          <Field label="Email template">
+            <AutomationBuilderSelect
+              value={send.template_id}
+              onChange={(value) => {
+                const template = emailTemplates.find((item) => item.id === value);
+                const next = { ...send, template_id: value };
+                onChange(next, labelFor(template?.name ?? 'Select template', next));
+              }}
+              options={templateOptions}
+              placeholder="Select template"
+              disabled={readOnly}
+            />
+          </Field>
+          {recipientFields}
+        </div>
       );
     }
 

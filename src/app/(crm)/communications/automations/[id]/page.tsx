@@ -23,6 +23,7 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
   let tagSuggestions;
   let events: EventOption[] = [];
   let coaches: Awaited<ReturnType<typeof listStaff>>['active'] = [];
+  let activeStaff: Awaited<ReturnType<typeof listStaff>>['active'] = [];
   let cohortNames: string[] = [];
   try {
     const [automationResult, emailResult, whatsappResult, tagsResult, staff, eventsResult, cohortPrograms] =
@@ -41,6 +42,7 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
     tagSuggestions = tagsResult;
     events = eventsResult;
     coaches = staff.active.filter((row) => row.roles.includes('coach'));
+    activeStaff = staff.active;
     cohortNames = automationCohortNames(cohortPrograms);
   } catch {
     notFound();
@@ -63,6 +65,7 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
         whatsappTemplates={whatsappTemplates}
         tagSuggestions={tagSuggestions}
         coaches={coaches}
+        staff={activeStaff}
         events={events}
         cohortNames={cohortNames}
       />

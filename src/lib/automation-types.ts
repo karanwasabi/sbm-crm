@@ -10,6 +10,8 @@ export type AutomationTriggerType =
   | 'referral_submitted'
   | 'referrer_referral_submitted'
   | 'coach_assigned'
+  | 'coach_first_assigned'
+  | 'coach_changed'
   | 'event_signup'
   | 'event_payment_abandoned'
   | 'event_payment_received'
@@ -39,13 +41,52 @@ export type AutomationWaitData = {
   duration_unit: 'minutes' | 'hours' | 'days' | 'weeks';
 };
 
+export type AutomationSendRecipient = 'lead' | 'assigned_coach' | 'staff';
+
 export type AutomationSendEmailData = {
   template_id: string;
+  recipient?: AutomationSendRecipient;
+  staff_user_id?: string;
 };
 
 export type AutomationSendWhatsAppData = {
   template_id: string;
+  recipient?: AutomationSendRecipient;
+  staff_user_id?: string;
 };
+
+export const AUTOMATION_SEND_RECIPIENT_OPTIONS = [
+  { value: 'lead', label: 'The lead' },
+  { value: 'assigned_coach', label: 'Assigned coach' },
+  { value: 'staff', label: 'Staff member' },
+] as const;
+
+export function normalizeAutomationSendRecipient(raw?: string | null): AutomationSendRecipient {
+  if (raw === 'assigned_coach' || raw === 'staff') return raw;
+  return 'lead';
+}
+
+export function normalizeAutomationSendData(
+  raw?: Partial<AutomationSendEmailData> | Partial<AutomationSendWhatsAppData> | null
+): AutomationSendEmailData {
+  const recipient = normalizeAutomationSendRecipient(raw?.recipient);
+  return {
+    template_id: raw?.template_id ?? '',
+    recipient,
+    staff_user_id: recipient === 'staff' ? String(raw?.staff_user_id ?? '').trim() : '',
+  };
+}
+
+export function automationSendStepLabel(
+  templateName: string,
+  data: Partial<AutomationSendEmailData> | Partial<AutomationSendWhatsAppData> | null | undefined,
+  staffName?: string
+): string {
+  const recipient = normalizeAutomationSendRecipient(data?.recipient);
+  if (recipient === 'assigned_coach') return `${templateName} · Assigned coach`;
+  if (recipient === 'staff') return `${templateName} · ${staffName?.trim() || 'Staff member'}`;
+  return templateName;
+}
 
 export type AutomationTriggerData = {
   trigger_type: AutomationTriggerType;
@@ -207,6 +248,8 @@ export const TRIGGER_LABELS: Record<AutomationTriggerType, string> = {
   referral_submitted: 'Referral submitted',
   referrer_referral_submitted: 'Referrer referral submitted',
   coach_assigned: 'Coach assigned or changed',
+  coach_first_assigned: 'Coach assigned',
+  coach_changed: 'Coach changed',
   event_signup: 'Event sign-up',
   event_payment_abandoned: 'Event payment abandoned',
   event_payment_received: 'Event payment received',
@@ -345,7 +388,11 @@ export type AutomationCoachTriggerConfig = {
   coach_user_id?: string;
 };
 
-/** Parse saved coach_assigned trigger config. Empty coach_user_id = "Any coach". */
+export function isCoachTriggerType(triggerType: AutomationTriggerType): boolean {
+  return triggerType === 'coach_assigned' || triggerType === 'coach_first_assigned' || triggerType === 'coach_changed';
+}
+
+/** Parse saved coach trigger config. Empty coach_user_id = "Any coach". */
 export function normalizeCoachTriggerConfig(
   raw?: Record<string, unknown> | AutomationCoachTriggerConfig | null
 ): Record<string, string> {
@@ -489,7 +536,7 @@ export function defaultAutomationGraph(triggerType: AutomationTriggerType = 'lea
         id: 'send-1',
         type: 'send_email',
         position: { x: -40, y: 520 },
-        data: { template_id: '' },
+        data: { template_id: '', recipient: 'lead' },
       },
       {
         id: 'end-1',
@@ -605,6 +652,8 @@ export function automationRunOutcomeLabel(outcome: string): string {
       return 'Finished';
     case 'send_failed':
       return 'Send failed';
+    case 'send_skipped':
+      return 'Send skipped';
     default:
       return outcome.replaceAll('_', ' ');
   }
