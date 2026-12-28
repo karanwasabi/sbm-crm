@@ -17,6 +17,7 @@ import { WhatsAppTemplatesTable } from '@/components/comms/whatsapp-templates-ta
 import { WhatsAppCommsPerformancePanel } from '@/components/comms/whatsapp-comms-performance-panel';
 import { WhatsAppSendsPanel } from '@/components/comms/whatsapp-sends-panel';
 import { AutomationListRow } from '@/components/comms/automation-list-row';
+import { AutomationListToolbar, automationTriggerFilterOptions } from '@/components/comms/automation-list-toolbar';
 import { Card } from '@/components/ui/card';
 import { SectionHead } from '@/components/ui/section-head';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,12 @@ import {
   type CommsSection,
 } from '@/lib/comms-channel';
 import { DEFAULT_COMMS_TEMPLATE_FILTERS, type CommsTemplateFilters } from '@/lib/comms-templates-query';
+import {
+  DEFAULT_COMMS_AUTOMATION_FILTERS,
+  hasActiveCommsAutomationFilters,
+  type CommsAutomationFilters,
+} from '@/lib/comms-automations-query';
+import type { AutomationTriggerType } from '@/lib/automation-types';
 import {
   WHATSAPP_TEMPLATE_CATEGORY_OPTIONS,
   WHATSAPP_TEMPLATE_PURPOSE_OPTIONS,
@@ -80,6 +87,9 @@ type CommunicationsViewProps = {
   templateFilters?: CommsTemplateFilters;
   templatesError?: string | null;
   automations?: Automation[];
+  automationsTotal?: number;
+  automationFilters?: CommsAutomationFilters;
+  automationTriggers?: AutomationTriggerType[];
   bulkSendJobs?: BulkLeadEmailSendJob[] | BulkLeadWhatsAppSendJob[];
   bulkSendJobsError?: string | null;
   /**
@@ -189,6 +199,9 @@ export function CommunicationsView({
   templateFilters,
   templatesError = null,
   automations = [],
+  automationsTotal = 0,
+  automationFilters,
+  automationTriggers = [],
   bulkSendJobs = [],
   bulkSendJobsError,
   panelOnly = false,
@@ -448,14 +461,22 @@ export function CommunicationsView({
 
         {isAutomations ? (
           <div className="flex flex-col gap-2">
+            <AutomationListToolbar
+              filters={automationFilters ?? DEFAULT_COMMS_AUTOMATION_FILTERS}
+              triggerOptions={automationTriggerFilterOptions(automationTriggers)}
+              total={automations.length}
+            />
             {automations.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-10 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
                   <Workflow className="h-5 w-5" />
                 </div>
                 <p className="max-w-md text-sm font-medium text-slate-600">
-                  Build visual nurture flows — wait, check conditions, send email or WhatsApp — triggered when leads are
-                  created or start checkout.
+                  {automationsTotal === 0 && !(automationFilters && hasActiveCommsAutomationFilters(automationFilters))
+                    ? 'Build visual nurture flows — wait, check conditions, send email or WhatsApp — triggered when leads are created or start checkout.'
+                    : automationFilters?.status === 'archived' && automationsTotal === 0
+                      ? 'No archived workflows.'
+                      : 'No workflows match these filters.'}
                 </p>
               </div>
             ) : (

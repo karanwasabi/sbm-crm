@@ -27,6 +27,7 @@ import {
   parseCommsTemplateFilters,
   type CommsTemplateFilters,
 } from '@/lib/comms-templates-query';
+import { filterAndSortAutomations, parseCommsAutomationFilters } from '@/lib/comms-automations-query';
 import { resolveWhatsAppAccountId } from '@/lib/whatsapp-account';
 
 type TemplatesPageResult = {
@@ -226,16 +227,24 @@ function buildTemplatesTabResult({
   };
 }
 
-export async function loadCommsAutomationsTab() {
+export async function loadCommsAutomationsTab(searchParams: Record<string, string | string[] | undefined> = {}) {
+  const automationFilters = parseCommsAutomationFilters(searchParams);
   const [header, automationsResult] = await Promise.all([
     loadCommsHeaderData(),
-    Promise.allSettled([listAutomations()]).then(([r]) => r),
+    Promise.allSettled([
+      listAutomations(automationFilters.status === 'archived' ? { status: 'archived' } : undefined),
+    ]).then(([r]) => r),
   ]);
+
+  const fetched = automationsResult.status === 'fulfilled' ? automationsResult.value : [];
 
   return {
     section: 'automations' as const,
     ...header,
-    automations: automationsResult.status === 'fulfilled' ? automationsResult.value : [],
+    automationFilters,
+    automationsTotal: fetched.length,
+    automations: filterAndSortAutomations(fetched, automationFilters),
+    automationTriggers: [...new Set(fetched.map((row) => row.triggerType))],
   };
 }
 

@@ -5900,8 +5900,14 @@ function mapAutomation(row: {
   };
 }
 
-export async function listAutomations(channel?: Automation['channel']): Promise<Automation[]> {
-  const query = channel ? `?channel=${encodeURIComponent(channel)}` : '';
+export async function listAutomations(
+  channelOrOptions?: Automation['channel'] | { channel?: Automation['channel']; status?: Automation['status'] }
+): Promise<Automation[]> {
+  const options = typeof channelOrOptions === 'string' ? { channel: channelOrOptions } : (channelOrOptions ?? {});
+  const params = new URLSearchParams();
+  if (options.channel) params.set('channel', options.channel);
+  if (options.status) params.set('status', options.status);
+  const query = params.size > 0 ? `?${params.toString()}` : '';
   const response = await requireApiFetch(`/admin/comms/automations${query}`);
   if (!response.ok) {
     throw new ApiError('Failed to load automations.', response.status);
