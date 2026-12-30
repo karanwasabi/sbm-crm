@@ -9,7 +9,7 @@ import { openPaidEventTestBookerAction, syncWhatsAppTemplatesAction } from '@/ap
 import { WhatsAppAccountSelect } from '@/components/comms/whatsapp-account-select';
 import { BulkSendListRow } from '@/components/comms/bulk-send-list-row';
 import { CommsHeaderStats } from '@/components/comms/comms-header-stats';
-import { CommsPerformancePanel } from '@/components/comms/comms-performance-panel';
+import { CommsPerformancePanel, type EmailPerformancePanelData } from '@/components/comms/comms-performance-panel';
 import { CommsTemplatesPagination } from '@/components/comms/comms-templates-pagination';
 import { CommsTemplatesToolbar } from '@/components/comms/comms-templates-toolbar';
 import { EmailTemplatesTable } from '@/components/comms/email-templates-table';
@@ -53,7 +53,6 @@ import type {
   Automation,
   BulkLeadEmailSendJob,
   BulkLeadWhatsAppSendJob,
-  CommsAnalytics,
   CommsAnalyticsSummary,
   EmailTemplate,
   MarketingContactsSummary,
@@ -99,7 +98,7 @@ type CommunicationsViewProps = {
   panelOnly?: boolean;
   marketingSummary?: MarketingContactsSummary;
   analyticsSummary?: CommsAnalyticsSummary | null;
-  analytics?: CommsAnalytics | null;
+  emailPerformance?: EmailPerformancePanelData | null;
   whatsAppAnalytics?: WhatsAppCommsAnalytics | null;
   whatsAppSends?: WhatsAppSend[];
   whatsAppSendsError?: string | null;
@@ -207,7 +206,7 @@ export function CommunicationsView({
   panelOnly = false,
   marketingSummary = EMPTY_MARKETING_SUMMARY,
   analyticsSummary = null,
-  analytics = null,
+  emailPerformance = null,
   whatsAppAnalytics = null,
   whatsAppSends = [],
   whatsAppSendsError,
@@ -575,8 +574,8 @@ export function CommunicationsView({
                 Analytics could not be loaded. Ensure WhatsApp sends are enabled and the API is running.
               </p>
             )
-          ) : analytics ? (
-            <CommsPerformancePanel analytics={analytics} />
+          ) : emailPerformance ? (
+            <CommsPerformancePanel data={emailPerformance} />
           ) : (
             <p className="text-sm text-slate-500">
               Analytics could not be loaded. Apply the latest backend migration and ensure the API is running.

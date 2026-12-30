@@ -5637,6 +5637,43 @@ export type CommsAnalyticsSummary = {
   webhookEnabled: boolean;
 };
 
+export type CommsPerformancePage<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type CommsCampaignPerformance = {
+  id: string;
+  templateId: string;
+  templateName: string;
+  templateClassification: 'transactional' | 'marketing';
+  sentByName?: string;
+  status: string;
+  selected: number;
+  sent: number;
+  skipped: number;
+  failed: number;
+  delivered: number;
+  opened: number;
+  clicked: number;
+  bounced: number;
+  suppressed: number;
+  pending: number;
+  openRate?: number;
+  clickRate?: number;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+};
+
+export type CommsPerformanceTotals = {
+  totals: CommsAnalyticsTotals;
+  webhookUrl: string;
+  webhookEnabled: boolean;
+};
+
 export const getCommsAnalyticsSummary = cache(async (): Promise<CommsAnalyticsSummary> => {
   const response = await requireApiFetch('/admin/comms/analytics/summary');
   if (!response.ok) {
@@ -5826,6 +5863,280 @@ export const getCommsAnalytics = cache(async (): Promise<CommsAnalytics> => {
     webhookEnabled: payload.webhook_enabled,
   };
 });
+
+function mapCommsTotals(payload: {
+  sent: number;
+  delivered: number;
+  bounced: number;
+  suppressed: number;
+  pending: number;
+  stale_pending: number;
+  opened: number;
+  clicked: number;
+  failed: number;
+  skipped: number;
+}): CommsAnalyticsTotals {
+  return {
+    sent: payload.sent,
+    delivered: payload.delivered,
+    bounced: payload.bounced,
+    suppressed: payload.suppressed,
+    pending: payload.pending,
+    stalePending: payload.stale_pending,
+    opened: payload.opened,
+    clicked: payload.clicked,
+    failed: payload.failed,
+    skipped: payload.skipped,
+  };
+}
+
+function mapCommsTemplatePerformance(row: {
+  template_id?: string;
+  template_name: string;
+  classification: 'transactional' | 'marketing';
+  send_count: number;
+  sent_count: number;
+  failed_count: number;
+  skipped_count: number;
+  delivered_count: number;
+  clicked_count: number;
+  opened_count: number;
+  bounced_count: number;
+  suppressed_count: number;
+  pending_count: number;
+  open_rate?: number;
+  click_rate?: number;
+}): CommsTemplatePerformance {
+  return {
+    templateId: row.template_id,
+    templateName: row.template_name,
+    classification: row.classification,
+    sendCount: row.send_count,
+    sentCount: row.sent_count,
+    failedCount: row.failed_count,
+    skippedCount: row.skipped_count,
+    deliveredCount: row.delivered_count,
+    clickedCount: row.clicked_count,
+    openedCount: row.opened_count,
+    bouncedCount: row.bounced_count,
+    suppressedCount: row.suppressed_count,
+    pendingCount: row.pending_count,
+    openRate: row.open_rate,
+    clickRate: row.click_rate,
+  };
+}
+
+function mapCommsSendRow(row: {
+  id: string;
+  template_id?: string;
+  template_name: string;
+  classification: string;
+  recipient_email: string;
+  status: string;
+  skip_reason?: string;
+  subject_rendered: string;
+  resend_email_id?: string;
+  created_at: string;
+  sent_at?: string;
+}): CommsSend {
+  return {
+    id: row.id,
+    templateId: row.template_id,
+    templateName: row.template_name,
+    classification: row.classification,
+    recipientEmail: row.recipient_email,
+    status: row.status,
+    skipReason: row.skip_reason,
+    subjectRendered: row.subject_rendered,
+    resendEmailId: row.resend_email_id,
+    createdAt: row.created_at,
+    sentAt: row.sent_at,
+  };
+}
+
+export async function getCommsPerformanceTotals(query: URLSearchParams): Promise<CommsPerformanceTotals> {
+  const response = await requireApiFetch(`/admin/comms/analytics/totals?${query.toString()}`);
+  if (!response.ok) {
+    throw new ApiError('Failed to load email analytics.', response.status);
+  }
+  const payload = (await response.json()) as {
+    totals: Parameters<typeof mapCommsTotals>[0];
+    webhook_url: string;
+    webhook_enabled: boolean;
+  };
+  return {
+    totals: mapCommsTotals(payload.totals),
+    webhookUrl: payload.webhook_url,
+    webhookEnabled: payload.webhook_enabled,
+  };
+}
+
+export async function listCommsCampaignPerformance(
+  query: URLSearchParams
+): Promise<CommsPerformancePage<CommsCampaignPerformance>> {
+  const response = await requireApiFetch(`/admin/comms/analytics/campaigns?${query.toString()}`);
+  if (!response.ok) {
+    throw new ApiError('Failed to load campaign performance.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items: Array<{
+      id: string;
+      template_id: string;
+      template_name: string;
+      template_classification: 'transactional' | 'marketing';
+      sent_by_name?: string;
+      status: string;
+      selected: number;
+      sent: number;
+      skipped: number;
+      failed: number;
+      delivered: number;
+      opened: number;
+      clicked: number;
+      bounced: number;
+      suppressed: number;
+      pending: number;
+      open_rate?: number;
+      click_rate?: number;
+      created_at: string;
+      started_at?: string;
+      completed_at?: string;
+    }>;
+    total: number;
+    page: number;
+    page_size: number;
+  };
+  return {
+    items: (payload.items ?? []).map((row) => ({
+      id: row.id,
+      templateId: row.template_id,
+      templateName: row.template_name,
+      templateClassification: row.template_classification,
+      sentByName: row.sent_by_name,
+      status: row.status,
+      selected: row.selected,
+      sent: row.sent,
+      skipped: row.skipped,
+      failed: row.failed,
+      delivered: row.delivered,
+      opened: row.opened,
+      clicked: row.clicked,
+      bounced: row.bounced,
+      suppressed: row.suppressed,
+      pending: row.pending,
+      openRate: row.open_rate,
+      clickRate: row.click_rate,
+      createdAt: row.created_at,
+      startedAt: row.started_at,
+      completedAt: row.completed_at,
+    })),
+    total: payload.total ?? 0,
+    page: payload.page ?? 1,
+    pageSize: payload.page_size ?? 25,
+  };
+}
+
+export async function listCommsTemplatePerformance(
+  query: URLSearchParams
+): Promise<CommsPerformancePage<CommsTemplatePerformance>> {
+  const response = await requireApiFetch(`/admin/comms/analytics/templates?${query.toString()}`);
+  if (!response.ok) {
+    throw new ApiError('Failed to load template performance.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items: Parameters<typeof mapCommsTemplatePerformance>[0][];
+    total: number;
+    page: number;
+    page_size: number;
+  };
+  return {
+    items: (payload.items ?? []).map(mapCommsTemplatePerformance),
+    total: payload.total ?? 0,
+    page: payload.page ?? 1,
+    pageSize: payload.page_size ?? 25,
+  };
+}
+
+export async function listCommsPerformanceSends(query: URLSearchParams): Promise<CommsPerformancePage<CommsSend>> {
+  const response = await requireApiFetch(`/admin/comms/sends?${query.toString()}`);
+  if (!response.ok) {
+    throw new ApiError('Failed to load email sends.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items: Parameters<typeof mapCommsSendRow>[0][];
+    total: number;
+    page: number;
+    page_size: number;
+  };
+  return {
+    items: (payload.items ?? []).map(mapCommsSendRow),
+    total: payload.total ?? 0,
+    page: payload.page ?? 1,
+    pageSize: payload.page_size ?? 25,
+  };
+}
+
+export async function listCommsPerformanceIssues(
+  query: URLSearchParams
+): Promise<CommsPerformancePage<CommsSendIssue>> {
+  const response = await requireApiFetch(`/admin/comms/analytics/issues?${query.toString()}`);
+  if (!response.ok) {
+    throw new ApiError('Failed to load email send issues.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items: Parameters<typeof mapCommsSendRow>[0][];
+    total: number;
+    page: number;
+    page_size: number;
+  };
+  return {
+    items: (payload.items ?? []).map(mapCommsSendRow),
+    total: payload.total ?? 0,
+    page: payload.page ?? 1,
+    pageSize: payload.page_size ?? 25,
+  };
+}
+
+export async function listCommsAutomationPerformance(
+  query: URLSearchParams
+): Promise<CommsPerformancePage<CommsAutomationStats>> {
+  const response = await requireApiFetch(`/admin/comms/analytics/automations?${query.toString()}`);
+  if (!response.ok) {
+    throw new ApiError('Failed to load automation performance.', response.status);
+  }
+  const payload = (await response.json()) as {
+    items: Array<{
+      automation_id: string;
+      name: string;
+      status: string;
+      trigger_type: string;
+      active_count: number;
+      waiting_count: number;
+      completed_count: number;
+      failed_count: number;
+      total_enrollments: number;
+    }>;
+    total: number;
+    page: number;
+    page_size: number;
+  };
+  return {
+    items: (payload.items ?? []).map((row) => ({
+      automationId: row.automation_id,
+      name: row.name,
+      status: row.status,
+      triggerType: row.trigger_type,
+      activeCount: row.active_count,
+      waitingCount: row.waiting_count,
+      completedCount: row.completed_count,
+      failedCount: row.failed_count,
+      totalEnrollments: row.total_enrollments,
+    })),
+    total: payload.total ?? 0,
+    page: payload.page ?? 1,
+    pageSize: payload.page_size ?? 25,
+  };
+}
 
 export type Automation = import('@/lib/automation-types').Automation;
 

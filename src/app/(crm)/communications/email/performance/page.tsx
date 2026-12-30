@@ -1,7 +1,10 @@
-import { CommunicationsView } from '@/components/views/communications-view';
-import { loadCommsPerformanceTab } from '@/app/(crm)/communications/_lib/comms-page-data';
+import { CommsEmailPerformancePage } from '@/app/(crm)/communications/_lib/comms-performance-panel';
 
-export default async function EmailPerformancePage() {
-  const data = await loadCommsPerformanceTab('email');
-  return <CommunicationsView {...data} />;
+type EmailPerformancePageProps = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
+
+export default async function EmailPerformancePage({ searchParams }: EmailPerformancePageProps) {
+  const params = await searchParams;
+  return <CommsEmailPerformancePage searchParams={params} />;
 }

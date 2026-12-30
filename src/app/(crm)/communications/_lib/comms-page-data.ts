@@ -1,10 +1,15 @@
 import { cache } from 'react';
 import {
   ApiError,
-  getCommsAnalytics,
   getCommsAnalyticsSummary,
+  getCommsPerformanceTotals,
   getMarketingContactsSummary,
   getWhatsAppCommsAnalytics,
+  listCommsAutomationPerformance,
+  listCommsCampaignPerformance,
+  listCommsPerformanceIssues,
+  listCommsPerformanceSends,
+  listCommsTemplatePerformance,
   getWhatsAppFlags,
   listAutomations,
   listBulkLeadEmailSendJobs,
@@ -28,6 +33,12 @@ import {
   type CommsTemplateFilters,
 } from '@/lib/comms-templates-query';
 import { filterAndSortAutomations, parseCommsAutomationFilters } from '@/lib/comms-automations-query';
+import {
+  buildCommsPerformanceApiQuery,
+  commsPerformanceRangeBounds,
+  parseCommsPerformanceFilters,
+} from '@/lib/comms-performance-query';
+import type { EmailPerformancePanelData } from '@/components/comms/comms-performance-panel';
 import { resolveWhatsAppAccountId } from '@/lib/whatsapp-account';
 
 type TemplatesPageResult = {
@@ -283,18 +294,85 @@ export async function loadCommsPerformanceTab(channel: CommsChannel = 'email') {
     };
   }
 
-  const [header, analyticsResult] = await Promise.all([
+  return loadCommsEmailPerformanceTab({});
+}
+
+export async function loadCommsEmailPerformanceTab(searchParams: Record<string, string | string[] | undefined> = {}) {
+  const filters = parseCommsPerformanceFilters(searchParams);
+  const apiQuery = buildCommsPerformanceApiQuery(filters);
+  const totalsQuery = new URLSearchParams();
+  const bounds = commsPerformanceRangeBounds(filters.range);
+  if (bounds.from) totalsQuery.set('from', bounds.from);
+  if (bounds.to) totalsQuery.set('to', bounds.to);
+
+  const empty: EmailPerformancePanelData = {
+    filters,
+    totals: null,
+    campaigns: [],
+    templates: [],
+    sends: [],
+    issues: [],
+    automations: [],
+    total: 0,
+    error: null,
+  };
+
+  const [header, totalsResult, sectionResult] = await Promise.all([
     loadCommsHeaderData(),
-    Promise.allSettled([getCommsAnalytics()]).then(([r]) => r),
+    Promise.allSettled([getCommsPerformanceTotals(totalsQuery)]).then(([r]) => r),
+    Promise.allSettled([loadEmailPerformanceSection(filters.view, apiQuery)]).then(([r]) => r),
   ]);
+
+  const emailPerformance: EmailPerformancePanelData = {
+    ...empty,
+    totals: totalsResult.status === 'fulfilled' ? totalsResult.value : null,
+  };
+
+  if (sectionResult.status === 'fulfilled') {
+    Object.assign(emailPerformance, sectionResult.value);
+  } else {
+    emailPerformance.error = rejectedErrorMessage(sectionResult.reason, 'Failed to load email performance.');
+  }
+
+  if (totalsResult.status === 'rejected' && !emailPerformance.error) {
+    emailPerformance.error = rejectedErrorMessage(totalsResult.reason, 'Failed to load email performance totals.');
+  }
 
   return {
     section: 'email' as const,
     tab: 'performance' as const,
     ...header,
-    analytics: analyticsResult.status === 'fulfilled' ? analyticsResult.value : null,
+    emailPerformance,
     whatsAppAnalytics: null as WhatsAppCommsAnalytics | null,
   };
+}
+
+async function loadEmailPerformanceSection(
+  view: EmailPerformancePanelData['filters']['view'],
+  apiQuery: URLSearchParams
+): Promise<Partial<EmailPerformancePanelData>> {
+  switch (view) {
+    case 'templates': {
+      const page = await listCommsTemplatePerformance(apiQuery);
+      return { templates: page.items, total: page.total };
+    }
+    case 'sends': {
+      const page = await listCommsPerformanceSends(apiQuery);
+      return { sends: page.items, total: page.total };
+    }
+    case 'issues': {
+      const page = await listCommsPerformanceIssues(apiQuery);
+      return { issues: page.items, total: page.total };
+    }
+    case 'automations': {
+      const page = await listCommsAutomationPerformance(apiQuery);
+      return { automations: page.items, total: page.total };
+    }
+    default: {
+      const page = await listCommsCampaignPerformance(apiQuery);
+      return { campaigns: page.items, total: page.total };
+    }
+  }
 }
 
 export async function loadCommsSendsTab() {
