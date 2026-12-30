@@ -704,6 +704,7 @@ export type ProgramHistoryItem = {
   /** True for the enrollment that drives lead lifecycle stage (latest paid checkout). */
   drivesLifecycle?: boolean;
   checkoutProduct?: string | null;
+  takeControlTier?: number | null;
   renewalPlanKey?: string | null;
   renewalCategory?: string | null;
   /** Short label e.g. "6 mo" or "Trial +2 · 6 mo". */
@@ -915,6 +916,7 @@ export type RenewalRow = {
   lifecycleStage?: string | null;
   memberKind?: string | null;
   checkoutProduct?: string | null;
+  takeControlTier?: number | null;
   renewalPlanKey?: string | null;
   membershipProduct: string;
   accessState: string;

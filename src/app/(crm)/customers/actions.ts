@@ -312,10 +312,11 @@ export async function purgeLeadAction(leadId: string, input: LeadPurgeInput): Pr
 export async function offlineEnrollLeadAction(
   leadId: string,
   cohortId: string,
-  durationMonths: 1 | 3 = 3
+  durationMonths: 1 | 3 = 3,
+  takeControlTier: 1 | 2 = 2
 ): Promise<{ error: string | null }> {
   try {
-    await offlineEnrollLead(leadId, cohortId, durationMonths);
+    await offlineEnrollLead(leadId, cohortId, durationMonths, takeControlTier);
     return { error: null };
   } catch (error) {
     const message = error instanceof ApiError ? error.message : 'Failed to enroll lead.';

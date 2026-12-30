@@ -99,19 +99,30 @@ export function formatChargeLabel(row: RenewalRow): string {
   return formatAccessExpiryLabel(row);
 }
 
+export function takeControlTierLabel(tier?: number | null): string | null {
+  if (tier === 1) return 'Coach Guided · Tier 1';
+  if (tier === 2) return 'Coach Led · Tier 2';
+  return null;
+}
+
 export function membershipProductLabel(row: RenewalRow): string {
+  let base = 'Fixed term';
   switch (row.membershipProduct) {
     case 'trial_1m':
-      return 'Enroll 1';
+      base = 'Enroll 1';
+      break;
     case 'trial_3m':
-      return 'Enroll 3m';
+      base = 'Enroll 3m';
+      break;
     case 'renewal':
-      return row.renewalPlanKey ? `Renewal · ${renewalDurationFilterLabel(row.renewalPlanKey)}` : 'Renewal';
+      base = row.renewalPlanKey ? `Renewal · ${renewalDurationFilterLabel(row.renewalPlanKey)}` : 'Renewal';
+      break;
     case 'subscription':
-      return 'Subscription';
-    default:
-      return 'Fixed term';
+      base = 'Subscription';
+      break;
   }
+  const tier = takeControlTierLabel(row.takeControlTier);
+  return tier ? `${base} · ${tier}` : base;
 }
 
 export function bucketLabel(bucket: RenewalRetentionBucket): string {

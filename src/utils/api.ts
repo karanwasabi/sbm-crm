@@ -1048,11 +1048,16 @@ export type OfflineEnrollDurationMonths = 1 | 3;
 export async function offlineEnrollLead(
   leadId: string,
   cohortId: string,
-  durationMonths: OfflineEnrollDurationMonths = 3
+  durationMonths: OfflineEnrollDurationMonths = 3,
+  takeControlTier: 1 | 2 = 2
 ): Promise<OfflineEnrollResult> {
   const response = await requireApiFetch(`/admin/leads/${encodeURIComponent(leadId)}/offline-enroll`, {
     method: 'POST',
-    body: JSON.stringify({ cohort_id: cohortId, duration_months: durationMonths }),
+    body: JSON.stringify({
+      cohort_id: cohortId,
+      duration_months: durationMonths,
+      take_control_tier: takeControlTier,
+    }),
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -3057,6 +3062,7 @@ type ApiEnrollmentResponse = {
   auto_renew_enabled?: boolean;
   drives_lifecycle?: boolean;
   checkout_product?: string | null;
+  take_control_tier?: number | null;
   renewal_plan_key?: string | null;
   renewal_category?: string | null;
   renewal_duration?: string | null;
@@ -3473,6 +3479,7 @@ export async function getMemberEnrollments(userId: string): Promise<import('@/ty
     autoRenewEnabled: Boolean(row.auto_renew_enabled),
     drivesLifecycle: Boolean(row.drives_lifecycle),
     checkoutProduct: row.checkout_product?.trim() || null,
+    takeControlTier: row.take_control_tier ?? null,
     renewalPlanKey: row.renewal_plan_key?.trim() || null,
     renewalCategory: row.renewal_category?.trim() || null,
     renewalDuration: row.renewal_duration?.trim() || null,
@@ -3698,6 +3705,7 @@ type ApiRenewalRowResponse = {
   lifecycle_stage?: string | null;
   member_kind?: string | null;
   checkout_product?: string | null;
+  take_control_tier?: number | null;
   renewal_plan_key?: string | null;
   membership_product?: string;
   access_state?: string;
@@ -3761,6 +3769,7 @@ function mapRenewalRow(row: ApiRenewalRowResponse): import('@/types/crm').Renewa
     lifecycleStage: row.lifecycle_stage,
     memberKind: row.member_kind,
     checkoutProduct: row.checkout_product,
+    takeControlTier: row.take_control_tier ?? null,
     renewalPlanKey: row.renewal_plan_key,
     membershipProduct: row.membership_product ?? 'fixed',
     accessState: row.access_state ?? 'active',

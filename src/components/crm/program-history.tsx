@@ -196,6 +196,8 @@ function EnrollmentRow({
             <h3 className="text-sm font-bold text-slate-900">{item.program}</h3>
             <Pill tone={enrollmentStatusTone(statusLabel)}>{statusLabel}</Pill>
             {item.renewalDuration ? <Pill tone="brand">Renewal · {item.renewalDuration}</Pill> : null}
+            {item.takeControlTier === 1 ? <Pill tone="neutral">Coach Guided · Tier 1</Pill> : null}
+            {item.takeControlTier === 2 ? <Pill tone="neutral">Coach Led · Tier 2</Pill> : null}
             {item.paymentMethodSummary === 'zoho_checkout' ? <Pill tone="brand">Zoho payment</Pill> : null}
             {renew ? <Pill tone={renew.tone}>Auto-renew {renew.label}</Pill> : null}
           </div>

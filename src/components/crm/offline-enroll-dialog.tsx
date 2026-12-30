@@ -30,6 +30,7 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
   const [cohorts, setCohorts] = useState<OfflineEnrollCohort[]>([]);
   const [selectedCohortId, setSelectedCohortId] = useState('');
   const [durationMonths, setDurationMonths] = useState<OfflineEnrollDurationMonths>(3);
+  const [takeControlTier, setTakeControlTier] = useState<1 | 2>(2);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loadingCohorts, startLoadCohorts] = useTransition();
@@ -39,6 +40,7 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
     if (!open) {
       setSelectedCohortId('');
       setDurationMonths(3);
+      setTakeControlTier(2);
       setLoadError(null);
       setSubmitError(null);
       return;
@@ -66,7 +68,7 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
     }
 
     startSubmit(async () => {
-      const result = await offlineEnrollLeadAction(leadId, selectedCohortId, durationMonths);
+      const result = await offlineEnrollLeadAction(leadId, selectedCohortId, durationMonths, takeControlTier);
       if (result.error) {
         setSubmitError(result.error);
         return;
@@ -130,6 +132,40 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
               </div>
 
               <div className="space-y-2">
+                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Plan</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { tier: 1 as const, label: 'Coach Guided', hint: 'Tier 1 · 3 months' },
+                      { tier: 2 as const, label: 'Coach Led', hint: 'Tier 2' },
+                    ] as const
+                  ).map((option) => {
+                    const selected = takeControlTier === option.tier;
+                    return (
+                      <button
+                        key={option.tier}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setTakeControlTier(option.tier);
+                          if (option.tier === 1) setDurationMonths(3);
+                          setSubmitError(null);
+                        }}
+                        className={
+                          selected
+                            ? 'rounded-xl border border-brand bg-brand/5 px-3 py-2.5 text-left ring-2 ring-brand/20'
+                            : 'rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left hover:border-slate-300'
+                        }
+                      >
+                        <span className="block text-sm font-semibold text-slate-800">{option.label}</span>
+                        <span className="mt-0.5 block text-[11px] text-slate-500">{option.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
                   Newbie access duration
                 </span>
@@ -147,9 +183,11 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
                         type="button"
                         aria-pressed={selected}
                         onClick={() => {
+                          if (takeControlTier === 1 && option.months === 1) return;
                           setDurationMonths(option.months);
                           setSubmitError(null);
                         }}
+                        disabled={takeControlTier === 1 && option.months === 1}
                         className={
                           selected
                             ? 'rounded-xl border border-brand bg-brand/5 px-3 py-2.5 text-left ring-2 ring-brand/20'

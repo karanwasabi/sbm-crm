@@ -26,6 +26,7 @@ type ApiRenewalRowResponse = {
   lifecycle_stage?: string | null;
   member_kind?: string | null;
   checkout_product?: string | null;
+  take_control_tier?: number | null;
   renewal_plan_key?: string | null;
   membership_product?: string;
   access_state?: string;
@@ -61,6 +62,7 @@ function mapRenewalRow(row: ApiRenewalRowResponse): RenewalRow {
     lifecycleStage: row.lifecycle_stage,
     memberKind: row.member_kind,
     checkoutProduct: row.checkout_product,
+    takeControlTier: row.take_control_tier ?? null,
     renewalPlanKey: row.renewal_plan_key,
     membershipProduct: row.membership_product ?? 'fixed',
     accessState: row.access_state ?? 'active',
