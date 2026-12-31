@@ -91,6 +91,8 @@ export type Lead = {
   convertedAt?: string | null;
   /** Matching webinar registration time; only set when webinar filters are active. */
   eventRegisteredAt?: string | null;
+  /** 1 Coach Guided, 2 Coach Led. Absent until checkout or enrollment. */
+  takeControlTier?: number | null;
 };
 
 export type LeadSummary = {
@@ -415,6 +417,7 @@ export type PaymentPending = {
   programName: string;
   cohortName: string;
   amountPaise: number;
+  takeControlTier?: number | null;
 };
 
 export type OfflineEnrollCohort = {
@@ -451,6 +454,7 @@ export type ContactProfile = {
   starsEarned?: number | null;
   starsAvailable?: number | null;
   starsValue?: string | null;
+  takeControlTier?: number | null;
 };
 
 export type StaffUser = {
@@ -786,6 +790,7 @@ export type CohortMember = {
   bmi?: number | null;
   checkoutProduct?: string | null;
   renewalPlanKey?: string | null;
+  takeControlTier?: number | null;
   /** Human-readable membership duration (e.g. "1 month trial", "6 month renewal"). */
   membershipDuration: string;
   /** Exclusive UTC access end from checkout; may be empty for open auto-renew. */

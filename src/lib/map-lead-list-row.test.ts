@@ -35,6 +35,11 @@ describe('mapLeadListRow', () => {
     expect(lead.referrerName).toBe('Ananya Kapoor');
   });
 
+  it('keeps the Take Control plan from the list row', () => {
+    const lead = mapLeadListRow({ ...base, take_control_tier: 1 });
+    expect(lead.takeControlTier).toBe(1);
+  });
+
   it('keeps a zero star balance instead of treating it as missing', () => {
     const lead = mapLeadListRow({ ...base, stars_earned: 0, stars_available: 0, stars_spent: 0 });
     expect(lead.starsEarned).toBe(0);

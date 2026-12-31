@@ -9,6 +9,7 @@ import { formatPaidRangeChip, formatRegisteredRangeChip } from '@/lib/ist-dateti
 import { LIFECYCLE_STAGES } from '@/lib/lifecycle-stages';
 import { leadSourceLabel, perfSourceLabel } from '@/lib/lead-sources';
 import { renewalDurationFilterLabel } from '@/lib/renewal-duration';
+import { TAKE_CONTROL_TIER_FILTER_OPTIONS } from '@/lib/take-control-tier';
 import { tagSlugToLabel } from '@/lib/lead-tags';
 import type { LeadFilterOptions } from '@/types/crm';
 import type { EventOption } from '@/types/events';
@@ -258,6 +259,16 @@ export function LeadDatabaseActiveFilters({ filters, filterOptions, eventOptions
       href: buildLeadDatabaseHref(filters, { offlineCrmPaid: false }),
     });
   }
+  filters.takeControlTiers.forEach((tier) => {
+    chips.push({
+      key: `take-control-tier-${tier}`,
+      label: 'Plan',
+      value: TAKE_CONTROL_TIER_FILTER_OPTIONS.find((option) => option.value === tier)?.label ?? tier,
+      href: buildLeadDatabaseHref(filters, {
+        takeControlTiers: filters.takeControlTiers.filter((item) => item !== tier),
+      }),
+    });
+  });
   filters.renewalDurations.forEach((duration) => {
     chips.push({
       key: `renewal-duration-${duration}`,
@@ -336,6 +347,7 @@ export function LeadDatabaseActiveFilters({ filters, filterOptions, eventOptions
           offlineCrmPaid: false,
           purchaseKind: '',
           renewalDurations: [],
+          takeControlTiers: [],
           eventIds: [],
           eventSlotIds: [],
           registeredFrom: '',

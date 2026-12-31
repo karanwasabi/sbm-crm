@@ -66,6 +66,7 @@ export function leadDetailToContactProfile(
     starsEarned: lead.starsEarned ?? null,
     starsAvailable: lead.starsAvailable ?? null,
     starsValue: lead.starsValue ?? null,
+    takeControlTier: lead.takeControlTier ?? null,
   };
 }
 

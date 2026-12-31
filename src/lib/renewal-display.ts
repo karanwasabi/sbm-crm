@@ -3,6 +3,9 @@ import { formatInclusiveAccessEndDate, daysUntilInclusiveAccessEnd } from '@/lib
 import { formatInrFromPaise } from '@/lib/money';
 import { buildRenewalsHref, DEFAULT_RENEWAL_FILTERS } from '@/lib/renewal-query';
 import { renewalDurationFilterLabel } from '@/lib/renewal-duration';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
+
+export { takeControlTierLabel };
 
 export type RenewalBucketFilter = 'at_risk' | RenewalRetentionBucket | 'all';
 
@@ -97,12 +100,6 @@ export function formatAccessExpiryLabel(row: RenewalRow): string {
 
 export function formatChargeLabel(row: RenewalRow): string {
   return formatAccessExpiryLabel(row);
-}
-
-export function takeControlTierLabel(tier?: number | null): string | null {
-  if (tier === 1) return 'Coach Guided · Tier 1';
-  if (tier === 2) return 'Coach Led · Tier 2';
-  return null;
 }
 
 export function membershipProductLabel(row: RenewalRow): string {

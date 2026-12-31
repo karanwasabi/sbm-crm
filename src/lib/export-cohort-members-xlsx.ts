@@ -5,6 +5,7 @@ import {
   cohortMembershipExtendedDisplay,
 } from '@/lib/cohort-membership-display';
 import { formatStarRupees } from '@/lib/star-balance';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import { MEAL_OPTIONS, SEX_OPTIONS } from '@/types/profile';
 
 const TEXT_NUMFMT = '@';
@@ -84,6 +85,13 @@ const BASE_EXPORT_COLUMNS: ExportColumn[] = [
   { header: 'Timezone', key: 'timezone', width: 28, kind: 'text', value: timezoneDisplay },
   { header: 'Status', key: 'status', width: 14, kind: 'text', value: memberStatusLabel },
   { header: 'Coach', key: 'coach', width: 20, kind: 'text', value: (m) => m.coachName?.trim() ?? '' },
+  {
+    header: 'Plan',
+    key: 'takeControlTier',
+    width: 10,
+    kind: 'text',
+    value: (m) => takeControlTierLabel(m.takeControlTier) ?? '',
+  },
   {
     header: 'Duration',
     key: 'duration',

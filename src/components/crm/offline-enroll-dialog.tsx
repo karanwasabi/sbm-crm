@@ -136,8 +136,8 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      { tier: 1 as const, label: 'Coach Guided', hint: 'Tier 1 · 3 months' },
-                      { tier: 2 as const, label: 'Coach Led', hint: 'Tier 2' },
+                      { tier: 1 as const, label: 'Tier 1', hint: '3 months' },
+                      { tier: 2 as const, label: 'Tier 2', hint: null },
                     ] as const
                   ).map((option) => {
                     const selected = takeControlTier === option.tier;
@@ -158,7 +158,9 @@ export function OfflineEnrollDialog({ open, onOpenChange, leadId, leadName, onEn
                         }
                       >
                         <span className="block text-sm font-semibold text-slate-800">{option.label}</span>
-                        <span className="mt-0.5 block text-[11px] text-slate-500">{option.hint}</span>
+                        {option.hint ? (
+                          <span className="mt-0.5 block text-[11px] text-slate-500">{option.hint}</span>
+                        ) : null}
                       </button>
                     );
                   })}

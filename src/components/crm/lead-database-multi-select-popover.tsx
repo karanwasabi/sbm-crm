@@ -18,7 +18,8 @@ type MultiSelectField =
   | 'sources'
   | 'coaches'
   | 'referrerCoaches'
-  | 'renewalDurations';
+  | 'renewalDurations'
+  | 'takeControlTiers';
 
 type MultiSelectOption = {
   value: string;

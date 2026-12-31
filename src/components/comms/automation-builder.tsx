@@ -30,6 +30,7 @@ import type {
 import { CohortConditionMultiSelect } from '@/components/comms/cohort-condition-multi-select';
 import {
   AUTOMATION_CONDITION_FIELDS,
+  TAKE_CONTROL_TIER_CONDITION_OPTIONS,
   BATCH_CONDITION_OPERATORS,
   BOOLEAN_CONDITION_OPTIONS,
   CONDITION_LOGIC_OPTIONS,
@@ -208,6 +209,7 @@ function defaultConditionForField(field: string): Pick<AutomationCondition, 'fie
   if (field === 'tag') return { field, operator: 'equals', value: '' };
   if (field === 'batch') return { field, operator: 'in', value: [] };
   if (field === 'lifecycle_stage') return { field, operator: 'equals', value: 'inquiry' };
+  if (field === 'take_control_tier') return { field, operator: 'equals', value: '2' };
   if (field === 'manual_source') return { field, operator: 'equals', value: '' };
   if (LOCKED_IS_FIELDS.has(field)) return { field, operator: 'equals', value: true };
   return { field, operator: 'equals', value: '' };
@@ -1578,6 +1580,13 @@ function NodeConfigPanel({
                       value={String(condition.value)}
                       onChange={(value) => updateCondition(index, { value })}
                       options={LIFECYCLE_STAGE_SELECT_OPTIONS}
+                      disabled={readOnly}
+                    />
+                  ) : condition.field === 'take_control_tier' ? (
+                    <AutomationBuilderSelect
+                      value={String(condition.value)}
+                      onChange={(value) => updateCondition(index, { value })}
+                      options={[...TAKE_CONTROL_TIER_CONDITION_OPTIONS]}
                       disabled={readOnly}
                     />
                   ) : condition.field === 'has_enrollment' ||

@@ -535,6 +535,7 @@ export function Customer360View({
           <ProgramHistory
             items={programHistory}
             interest={lead.interest}
+            takeControlTier={lead.takeControlTier}
             batch={
               lead.stage === 'transferred' && (lead.cohortName?.trim() || lead.batch?.trim())
                 ? `${lead.cohortName?.trim() || lead.batch} · Transferred`

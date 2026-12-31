@@ -2,6 +2,7 @@ import type { Lead } from '@/types/crm';
 import { formatInclusiveAccessEndDate } from '@/lib/access-until-display';
 import { tagSlugToLabel } from '@/lib/lead-tags';
 import { formatStarRupees } from '@/lib/star-balance';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 
 const TEXT_NUMFMT = '@';
 const DATE_NUMFMT = 'yyyy-mm-dd hh:mm';
@@ -28,6 +29,13 @@ const EXPORT_COLUMNS: ExportColumn[] = [
     value: (lead) => lead.marketingContactStatus,
   },
   { header: 'Program', key: 'program', width: 20, kind: 'text', value: (lead) => lead.interest },
+  {
+    header: 'Plan',
+    key: 'takeControlTier',
+    width: 10,
+    kind: 'text',
+    value: (lead) => takeControlTierLabel(lead.takeControlTier) ?? '',
+  },
   { header: 'Batch', key: 'batch', width: 16, kind: 'text', value: (lead) => lead.batch },
   {
     header: 'Stars earned',

@@ -17,6 +17,7 @@ export const EMAIL_PREVIEW_SAMPLE_VARS: Record<string, string> = {
   '{{referred.full_name}}': 'Priya Sharma',
   '{{referred.email}}': 'priya.sharma@example.com',
   '{{member.program_name}}': 'Take Control',
+  '{{member.take_control_plan}}': 'Coach Led',
   '{{member.cohort_name}}': 'Aug 2026',
   '{{member.cohort_month}}': 'August',
   '{{member.cohort_starts_on}}': '17th of August, 2026',

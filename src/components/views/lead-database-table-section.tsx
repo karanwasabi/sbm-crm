@@ -27,6 +27,7 @@ import { formatAccessUntilCountdown } from '@/lib/access-until-display';
 import type { LeadDatabaseFilters } from '@/lib/lead-database-url';
 import { leadDatabaseRangeLabel } from '@/lib/lead-display';
 import { tagSlugToLabel } from '@/lib/lead-tags';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import type { Lead, LeadListResult, LeadSummary } from '@/types/crm';
 
 type LeadDatabaseTableSectionProps = {
@@ -52,15 +53,16 @@ function LeadDatabaseTableColGroup({
         <col style={{ width: '5%' }} />
         <col style={{ width: '7%' }} />
         <col style={{ width: '6%' }} />
-        <col style={{ width: '8%' }} />
-        <col style={{ width: '8%' }} />
         <col style={{ width: '6%' }} />
         <col style={{ width: '7%' }} />
-        <col style={{ width: '11%' }} />
+        <col style={{ width: '7%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '10%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '6%' }} />
         <col style={{ width: '5%' }} />
-        <col style={{ width: '7%' }} />
+        <col style={{ width: '5%' }} />
       </colgroup>
     );
   }
@@ -69,21 +71,22 @@ function LeadDatabaseTableColGroup({
     return (
       <colgroup>
         <col style={{ width: '2%' }} />
-        <col style={{ width: '10%' }} />
+        <col style={{ width: '11%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '6%' }} />
+        <col style={{ width: '6%' }} />
         <col style={{ width: '5%' }} />
-        <col style={{ width: '7%' }} />
-        <col style={{ width: '7%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '6%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '6%' }} />
         <col style={{ width: '10%' }} />
-        <col style={{ width: '7%' }} />
+        <col style={{ width: '6%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '5%' }} />
-        <col style={{ width: '5%' }} />
+        <col style={{ width: '6%' }} />
       </colgroup>
     );
   }
@@ -92,19 +95,20 @@ function LeadDatabaseTableColGroup({
     return (
       <colgroup>
         <col style={{ width: '2%' }} />
-        <col style={{ width: '11%' }} />
+        <col style={{ width: '10%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '6%' }} />
-        <col style={{ width: '5%' }} />
-        <col style={{ width: '7%' }} />
-        <col style={{ width: '7%' }} />
+        <col style={{ width: '6%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '6%' }} />
         <col style={{ width: '6%' }} />
-        <col style={{ width: '14%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '6%' }} />
+        <col style={{ width: '6%' }} />
+        <col style={{ width: '12%' }} />
+        <col style={{ width: '5%' }} />
+        <col style={{ width: '5%' }} />
         <col style={{ width: '5%' }} />
         <col style={{ width: '5%' }} />
       </colgroup>
@@ -118,18 +122,19 @@ function LeadDatabaseTableColGroup({
       <col style={{ width: '5%' }} />
       <col style={{ width: '4%' }} />
       <col style={{ width: '5%' }} />
+      <col style={{ width: '6%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '6%' }} />
       <col style={{ width: '6%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '5%' }} />
-      <col style={{ width: '12%' }} />
-      <col style={{ width: '6%' }} />
+      <col style={{ width: '11%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '5%' }} />
       <col style={{ width: '5%' }} />
-      <col style={{ width: '4%' }} />
+      <col style={{ width: '5%' }} />
+      <col style={{ width: '5%' }} />
     </colgroup>
   );
 }
@@ -151,7 +156,7 @@ export function LeadDatabaseTableSection({
     filters.eventSlotIds.length > 0 ||
     filters.eventIds.length > 0 ||
     Boolean(filters.registeredFrom || filters.registeredTo);
-  const columnCount = 15 + (showReferrerCoach ? 1 : 0) + (showEventRegistered ? 1 : 0);
+  const columnCount = 16 + (showReferrerCoach ? 1 : 0) + (showEventRegistered ? 1 : 0);
 
   return (
     <>
@@ -203,7 +208,7 @@ export function LeadDatabaseTableSection({
         }
         desktop={
           <Card padding="none">
-            <DataTable className="overflow-x-hidden" tableClassName="w-full table-fixed">
+            <DataTable tableClassName="w-full min-w-[1280px] table-fixed">
               <LeadDatabaseTableColGroup
                 showReferrerCoach={showReferrerCoach}
                 showEventRegistered={showEventRegistered}
@@ -223,6 +228,7 @@ export function LeadDatabaseTableSection({
                 <DataTableHeaderCell className={leadDbHeaderCell}>Stage</DataTableHeaderCell>
                 <DataTableHeaderCell className={leadDbHeaderCell}>Marketing</DataTableHeaderCell>
                 <DataTableHeaderCell className={leadDbHeaderCell}>Program</DataTableHeaderCell>
+                <DataTableHeaderCell className={leadDbHeaderCell}>Plan</DataTableHeaderCell>
                 <DataTableHeaderCell className={leadDbHeaderCell}>Batch</DataTableHeaderCell>
                 <DataTableHeaderCell className={leadDbHeaderCell}>Stars</DataTableHeaderCell>
                 <DataTableHeaderCell className={leadDbHeaderCell}>Access until</DataTableHeaderCell>
@@ -338,6 +344,9 @@ const LeadMobileCard = memo(function LeadMobileCard({
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {lead.batch ? <Pill tone="neutral">{lead.batch}</Pill> : null}
+            {takeControlTierLabel(lead.takeControlTier) ? (
+              <Pill tone="brand">{takeControlTierLabel(lead.takeControlTier)}</Pill>
+            ) : null}
             {lead.memberKind === 'renewal' || lead.memberKind === 'returnee' ? (
               <MemberKindPill kind={lead.memberKind} />
             ) : null}
@@ -426,6 +435,15 @@ const LeadRow = memo(function LeadRow({
       </DataTableCell>
       <DataTableCell className={leadDbCell}>
         <TruncatedWithTooltip text={lead.interest} className="font-semibold" />
+      </DataTableCell>
+      <DataTableCell className={leadDbCell}>
+        {takeControlTierLabel(lead.takeControlTier) ? (
+          <Pill tone="brand" className="max-w-full truncate tracking-wide normal-case">
+            {takeControlTierLabel(lead.takeControlTier)}
+          </Pill>
+        ) : (
+          <span className="text-slate-400">—</span>
+        )}
       </DataTableCell>
       <DataTableCell className={leadDbCell}>
         <TruncatedWithTooltip text={lead.batch} />

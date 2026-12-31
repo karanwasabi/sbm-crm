@@ -16,6 +16,7 @@ import { Pill } from '@/components/ui/pill';
 import { SectionHead } from '@/components/ui/section-head';
 import { cn } from '@/lib/cn';
 import { formatTrialDate, formatTrialDaysLeft, trialStateLabel } from '@/lib/trial-cohort-display';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import type { CohortMember, CohortMemberTrialState } from '@/types/crm';
 
 function TrialStatusPill({ state }: { state: CohortMemberTrialState | undefined }) {
@@ -48,7 +49,7 @@ export function TrialMemberTable({
   emptyMessage?: string;
   toolbar?: ReactNode;
 }) {
-  const columnCount = 9;
+  const columnCount = 10;
   const rowIds = rows.map((row) => row.enrollmentId);
   const allSelected = rowIds.length > 0 && rowIds.every((id) => selectedIds.has(id));
 
@@ -112,6 +113,9 @@ export function TrialMemberTable({
                         ) : (
                           <Pill tone="warn">Onboarding</Pill>
                         )}
+                        {takeControlTierLabel(member.takeControlTier) ? (
+                          <Pill tone="brand">{takeControlTierLabel(member.takeControlTier)}</Pill>
+                        ) : null}
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px] text-slate-600">
                         <span>Duration: {member.trialDurationDays != null ? `${member.trialDurationDays}d` : '—'}</span>
@@ -136,6 +140,7 @@ export function TrialMemberTable({
                 <col style={{ minWidth: 40 }} />
                 <col style={{ minWidth: 220 }} />
                 <col style={{ minWidth: 100 }} />
+                <col style={{ minWidth: 150 }} />
                 <col style={{ minWidth: 90 }} />
                 <col style={{ minWidth: 110 }} />
                 <col style={{ minWidth: 110 }} />
@@ -154,6 +159,7 @@ export function TrialMemberTable({
                 </DataTableHeaderCell>
                 <DataTableHeaderCell>Member</DataTableHeaderCell>
                 <DataTableHeaderCell>Status</DataTableHeaderCell>
+                <DataTableHeaderCell>Plan</DataTableHeaderCell>
                 <DataTableHeaderCell>Duration</DataTableHeaderCell>
                 <DataTableHeaderCell>Start</DataTableHeaderCell>
                 <DataTableHeaderCell>End</DataTableHeaderCell>
@@ -199,6 +205,9 @@ export function TrialMemberTable({
                       </DataTableCell>
                       <DataTableCell>
                         <TrialStatusPill state={member.trialState} />
+                      </DataTableCell>
+                      <DataTableCell className="text-slate-600">
+                        {takeControlTierLabel(member.takeControlTier) ?? '—'}
                       </DataTableCell>
                       <DataTableCell className="text-slate-600 tabular-nums">
                         {member.trialDurationDays != null ? `${member.trialDurationDays} days` : '—'}

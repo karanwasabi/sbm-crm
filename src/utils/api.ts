@@ -267,6 +267,7 @@ type ApiLeadResponse = {
   stars_available?: number | null;
   stars_value?: string | null;
   membership_ends_at?: string | null;
+  take_control_tier?: number | null;
   can_mutate?: boolean;
   can_mark_lost?: boolean;
   can_purge?: boolean;
@@ -294,6 +295,7 @@ type ApiLeadResponse = {
     program_name: string;
     cohort_name: string;
     amount_paise: number;
+    take_control_tier?: number | null;
   } | null;
   timeline?: {
     id: string;
@@ -890,6 +892,7 @@ function mapLeadDetail(row: ApiLeadResponse): import('@/types/crm').LeadDetail {
           programName: row.payment_pending.program_name,
           cohortName: row.payment_pending.cohort_name,
           amountPaise: row.payment_pending.amount_paise,
+          takeControlTier: row.payment_pending.take_control_tier ?? null,
         }
       : null,
     attribution: row.attribution
@@ -2930,6 +2933,7 @@ type ApiCohortMemberResponse = {
   bmi?: number | null;
   checkout_product?: string | null;
   renewal_plan_key?: string | null;
+  take_control_tier?: number | null;
   membership_duration?: string | null;
   access_until?: string | null;
   recurring_start_at?: string | null;
@@ -3016,6 +3020,7 @@ function mapCohortMember(row: ApiCohortMemberResponse): import('@/types/crm').Co
     bmi: row.bmi ?? null,
     checkoutProduct: row.checkout_product ?? null,
     renewalPlanKey: row.renewal_plan_key ?? null,
+    takeControlTier: row.take_control_tier ?? null,
     membershipDuration: row.membership_duration?.trim() || '—',
     accessUntil: row.access_until ?? null,
     recurringStartAt: row.recurring_start_at ?? null,

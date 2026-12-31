@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { formatInrFromPaise } from '@/lib/money';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import type { PaymentPending } from '@/types/crm';
 
 type PaymentPendingBannerProps = {
@@ -21,6 +22,9 @@ export function PaymentPendingBanner({
           <div className="text-[10px] font-bold tracking-[0.14em] text-[#92400E] uppercase">Payment pending</div>
           <p className="mt-1 text-sm font-semibold text-slate-800">
             {paymentPending.programName} · {paymentPending.cohortName}
+            {takeControlTierLabel(paymentPending.takeControlTier)
+              ? ` · ${takeControlTierLabel(paymentPending.takeControlTier)}`
+              : ''}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             Checkout was started but payment has not completed yet ({formatInrFromPaise(paymentPending.amountPaise)}{' '}

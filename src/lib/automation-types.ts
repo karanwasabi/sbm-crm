@@ -163,7 +163,13 @@ export const AUTOMATION_CONDITION_FIELDS = [
   { value: 'has_enrollment', label: 'Has enrollment' },
   { value: 'has_checkout', label: 'Started checkout' },
   { value: 'has_payment', label: 'Payment received' },
+  { value: 'take_control_tier', label: 'Plan' },
   { value: 'tag', label: 'Tag' },
+] as const;
+
+export const TAKE_CONTROL_TIER_CONDITION_OPTIONS = [
+  { value: '1', label: 'Tier 1' },
+  { value: '2', label: 'Tier 2' },
 ] as const;
 
 export const BATCH_CONDITION_OPERATORS = [

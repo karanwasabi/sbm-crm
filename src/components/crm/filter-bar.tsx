@@ -42,6 +42,7 @@ import {
 } from '@/lib/lead-database-url';
 import { countLeadDatabaseToolbarFilters } from '@/lib/lead-database-filter-count';
 import { mergeRenewalDurationFilterOptions } from '@/lib/renewal-duration';
+import { TAKE_CONTROL_TIER_FILTER_OPTIONS } from '@/lib/take-control-tier';
 import type { LeadFilterOptions, TagSuggestion } from '@/types/crm';
 import type { EventOption } from '@/types/events';
 
@@ -130,6 +131,13 @@ function LeadDatabaseFilterControls({
         field="renewalDurations"
         filters={filters}
         options={mergeRenewalDurationFilterOptions(filterOptions.renewalDurations)}
+      />
+      <LeadDatabaseMultiSelectPopover
+        label="Plan"
+        icon={GraduationCap}
+        field="takeControlTiers"
+        filters={filters}
+        options={[...TAKE_CONTROL_TIER_FILTER_OPTIONS]}
       />
       <EventSlotFilterSheet filters={filters} eventOptions={eventOptions} />
       <TagFilterSheet filters={filters} suggestions={tagSuggestions} />

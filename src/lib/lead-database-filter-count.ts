@@ -11,6 +11,7 @@ export function countLeadDatabaseToolbarFilters(filters: LeadDatabaseFilters): n
   count += filters.coaches.length;
   count += filters.referrerCoaches.length;
   count += filters.renewalDurations.length;
+  count += filters.takeControlTiers.length;
   count += filters.eventIds.length;
   count += filters.eventSlotIds.length;
   if (filters.registeredFrom || filters.registeredTo) count += 1;

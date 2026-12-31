@@ -51,6 +51,7 @@ export function buildLeadListSearchParams(
   if (filters.offlineCrmPaid) params.set('offline_crm_paid', 'true');
   if (filters.purchaseKind) params.set('purchase_kind', filters.purchaseKind);
   if (filters.renewalDurations.length > 0) params.set('renewal_durations', filters.renewalDurations.join(','));
+  if (filters.takeControlTiers.length > 0) params.set('take_control_tiers', filters.takeControlTiers.join(','));
   if (filters.eventIds.length > 0) params.set('event_ids', filters.eventIds.join(','));
   if (filters.eventSlotIds.length > 0) params.set('event_slot_ids', filters.eventSlotIds.join(','));
   if (filters.registeredFrom) params.set('registered_from', filters.registeredFrom);

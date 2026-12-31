@@ -41,6 +41,10 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
     label: 'New membership end date after referral reward',
   },
   { token: '{{member.program_name}}', label: 'Program name', classifications: ['transactional'] },
+  {
+    token: '{{member.take_control_plan}}',
+    label: 'Take Control plan (Coach Guided or Coach Led)',
+  },
   { token: '{{member.cohort_name}}', label: 'Cohort name (e.g. Aug 2026)', classifications: ['transactional'] },
   {
     token: '{{member.cohort_month}}',

@@ -13,6 +13,7 @@ export type WhatsAppLeadField =
   | 'program_interest'
   | 'batch'
   | 'program_name'
+  | 'take_control_plan'
   | 'cohort_name'
   | 'cohort_starts_on'
   | 'enrollment_status'
@@ -86,6 +87,12 @@ export const WHATSAPP_VARIABLE_CATALOG: {
   },
   { field: 'batch', token: '{{batch}}', label: 'Lead — batch', insertLabel: 'Batch' },
   { field: 'program_name', token: '{{program_name}}', label: 'Member — program name', insertLabel: 'Program name' },
+  {
+    field: 'take_control_plan',
+    token: '{{take_control_plan}}',
+    label: 'Member — Take Control plan (Coach Guided or Coach Led)',
+    insertLabel: 'Take Control plan',
+  },
   { field: 'cohort_name', token: '{{cohort_name}}', label: 'Member — cohort name', insertLabel: 'Cohort name' },
   {
     field: 'cohort_starts_on',
@@ -265,6 +272,9 @@ export function guessLeadField(variableName: string): WhatsAppLeadField {
   if (normalized === 'status') return 'enrollment_status';
   if (normalized === 'stars' || normalized === 'available_stars') return 'stars_available';
   if (normalized === 'stars_amount' || normalized === 'star_value') return 'stars_value';
+  if (normalized === 'take_control_tier' || normalized === 'coach_plan' || normalized === 'take_control_plan') {
+    return 'take_control_plan';
+  }
   if (normalized === 'portal_url') return 'portal';
   if (normalized === 'website_url') return 'website';
   return '';
@@ -278,6 +288,7 @@ export function defaultVariableExample(variableName: string, leadField: WhatsApp
   if (leadField === 'city') return 'Mumbai';
   if (leadField === 'country') return 'India';
   if (leadField === 'program_interest' || leadField === 'program_name') return 'Take Control';
+  if (leadField === 'take_control_plan') return 'Coach Led';
   if (leadField === 'batch' || leadField === 'cohort_name') return 'Cohort 12';
   if (leadField === 'cohort_starts_on') return '3 July 2026';
   if (leadField === 'enrollment_status') return 'Currently enrolled';

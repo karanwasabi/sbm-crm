@@ -8,6 +8,7 @@ export const COHORT_MEMBER_SORT_KEYS = [
   'city',
   'country',
   'timezone',
+  'plan',
   'duration',
   'membershipEnds',
   'extended',

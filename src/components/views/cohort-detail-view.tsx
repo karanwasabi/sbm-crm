@@ -82,6 +82,7 @@ import {
 } from '@/app/(crm)/programs/actions';
 import { cohortHeaderAccent, formatCohortStartDateLong, cohortStartDateReached } from '@/lib/cohort-display';
 import { cohortMembershipDurationDisplay, cohortMembershipEndsDisplay } from '@/lib/cohort-membership-display';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import {
   buildCohortDetailHref,
   cohortMemberListQueryKey,
@@ -189,6 +190,7 @@ function MemberTableColGroup({ withActions, showBodyMetrics }: { withActions: bo
       <col style={{ minWidth: 90 }} />
       <col style={{ minWidth: 120 }} />
       <col style={{ minWidth: 160 }} />
+      <col style={{ minWidth: 150 }} />
       <col style={{ minWidth: 140 }} />
       <col style={{ minWidth: 170 }} />
       <col style={{ minWidth: 90 }} />
@@ -431,7 +433,7 @@ function MemberTable({
   coachTones: Map<string, (typeof COACH_PILL_TONES)[number]>;
   showBodyMetrics?: boolean;
 }) {
-  const columnCount = 15 + (showBodyMetrics ? 5 : 0) + (transferColumn ? 1 : 0);
+  const columnCount = 16 + (showBodyMetrics ? 5 : 0) + (transferColumn ? 1 : 0);
   const rowIds = rows.map((row) => row.enrollmentId);
   const allSelected = rowIds.length > 0 && rowIds.every((id) => selectedIds.has(id));
 
@@ -505,6 +507,9 @@ function MemberTable({
                         ) : (
                           <Pill tone="warn">Onboarding</Pill>
                         )}
+                        {takeControlTierLabel(member.takeControlTier) ? (
+                          <Pill tone="brand">{takeControlTierLabel(member.takeControlTier)}</Pill>
+                        ) : null}
                       </div>
                       {member.whatsapp ? (
                         <p className="mt-2 truncate text-[12px] text-slate-600">{member.whatsapp}</p>
@@ -609,6 +614,19 @@ function MemberTable({
                     />
                   ) : (
                     'Timezone'
+                  )}
+                </DataTableHeaderCell>
+                <DataTableHeaderCell>
+                  {sortable && sortKey && sortOrder && onSort ? (
+                    <LocalSortableHeader
+                      label="Plan"
+                      sortKey="plan"
+                      activeKey={sortKey}
+                      order={sortOrder}
+                      onSort={onSort}
+                    />
+                  ) : (
+                    'Plan'
                   )}
                 </DataTableHeaderCell>
                 <DataTableHeaderCell>
@@ -745,6 +763,9 @@ function MemberTable({
                         <span className="block max-w-[180px] truncate" title={timezoneDisplay(member) || undefined}>
                           {displayOrDash(timezoneDisplay(member))}
                         </span>
+                      </DataTableCell>
+                      <DataTableCell className="text-slate-600">
+                        {takeControlTierLabel(member.takeControlTier) ?? '—'}
                       </DataTableCell>
                       <DataTableCell className="text-slate-600">
                         <span className="block max-w-[160px] truncate" title={cohortMembershipDurationDisplay(member)}>
@@ -1201,6 +1222,13 @@ function compareMembers(
   }
   if (sortKey === 'timezone') {
     return compareText(timezoneDisplay(a), timezoneDisplay(b), order);
+  }
+  if (sortKey === 'plan') {
+    return compareText(
+      takeControlTierLabel(a.takeControlTier) ?? '',
+      takeControlTierLabel(b.takeControlTier) ?? '',
+      order
+    );
   }
   if (sortKey === 'duration') {
     return compareText(cohortMembershipDurationDisplay(a), cohortMembershipDurationDisplay(b), order);

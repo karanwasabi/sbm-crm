@@ -2,6 +2,7 @@ import { parseAccessExpiring } from '@/lib/access-expiry';
 import { MARKETING_CONTACT_STATUS_LABELS } from '@/lib/email-template-types';
 import { formatTagSlugsParam, parseTagSlugsParam } from '@/lib/lead-tags';
 import { parseStarBalanceFilter, type StarBalanceFilter } from '@/lib/star-balance';
+import { parseTakeControlTierFilters } from '@/lib/take-control-tier';
 import type { MarketingContactStatus, TagFilterMode } from '@/types/crm';
 
 export type LeadDatabaseSort = 'created_at' | 'updated_at' | 'name';
@@ -36,6 +37,7 @@ export type LeadDatabaseFilters = {
   offlineCrmPaid: boolean;
   purchaseKind: string;
   renewalDurations: string[];
+  takeControlTiers: string[];
   eventIds: string[];
   eventSlotIds: string[];
   /** Inclusive start / exclusive end (RFC3339) for event_registrations.created_at. */
@@ -82,6 +84,7 @@ export const DEFAULT_LEAD_DATABASE_FILTERS: LeadDatabaseFilters = {
   offlineCrmPaid: false,
   purchaseKind: '',
   renewalDurations: [],
+  takeControlTiers: [],
   eventIds: [],
   eventSlotIds: [],
   registeredFrom: '',
@@ -216,6 +219,7 @@ export function parseLeadDatabaseFilters(
     offlineCrmPaid: get('offline_crm_paid') === 'true',
     purchaseKind: get('purchase_kind')?.trim() || '',
     renewalDurations: parseCommaList(get('renewal_durations')),
+    takeControlTiers: parseTakeControlTierFilters(get('take_control_tiers')),
     eventIds: parseCommaList(get('event_ids')),
     eventSlotIds: parseCommaList(get('event_slot_ids')),
     registeredFrom: get('registered_from')?.trim() || '',
@@ -284,6 +288,7 @@ export function buildLeadDatabaseHref(filters: LeadDatabaseFilters, patch?: Part
   if (merged.offlineCrmPaid) params.set('offline_crm_paid', 'true');
   if (merged.purchaseKind) params.set('purchase_kind', merged.purchaseKind);
   if (merged.renewalDurations.length > 0) params.set('renewal_durations', merged.renewalDurations.join(','));
+  if (merged.takeControlTiers.length > 0) params.set('take_control_tiers', merged.takeControlTiers.join(','));
   if (merged.eventIds.length > 0) params.set('event_ids', merged.eventIds.join(','));
   if (merged.eventSlotIds.length > 0) params.set('event_slot_ids', merged.eventSlotIds.join(','));
   if (merged.registeredFrom) params.set('registered_from', merged.registeredFrom);

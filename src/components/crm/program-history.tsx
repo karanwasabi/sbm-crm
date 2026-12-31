@@ -23,6 +23,7 @@ import { useDisplayTimezone } from '@/hooks/use-display-timezone';
 import { attributionFormLabel, attributionSourceLabel } from '@/lib/lead-attribution';
 import { formatInclusiveAccessEndDate } from '@/lib/access-until-display';
 import { resolveDisplayTimezone } from '@/lib/datetime-display';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import type { LeadAttribution, ProgramHistoryItem } from '@/types/crm';
 import { autoRenewInfo } from '@/lib/program-history-auto-renew';
 
@@ -30,6 +31,7 @@ type ProgramHistoryProps = {
   items: ProgramHistoryItem[];
   interest?: string;
   batch?: string;
+  takeControlTier?: number | null;
   attribution?: LeadAttribution | null;
   leadId?: string;
   /** When the lead is transferred, cancelled enrollments show as Transferred. */
@@ -196,8 +198,9 @@ function EnrollmentRow({
             <h3 className="text-sm font-bold text-slate-900">{item.program}</h3>
             <Pill tone={enrollmentStatusTone(statusLabel)}>{statusLabel}</Pill>
             {item.renewalDuration ? <Pill tone="brand">Renewal · {item.renewalDuration}</Pill> : null}
-            {item.takeControlTier === 1 ? <Pill tone="neutral">Coach Guided · Tier 1</Pill> : null}
-            {item.takeControlTier === 2 ? <Pill tone="neutral">Coach Led · Tier 2</Pill> : null}
+            {takeControlTierLabel(item.takeControlTier) ? (
+              <Pill tone="brand">{takeControlTierLabel(item.takeControlTier)}</Pill>
+            ) : null}
             {item.paymentMethodSummary === 'zoho_checkout' ? <Pill tone="brand">Zoho payment</Pill> : null}
             {renew ? <Pill tone={renew.tone}>Auto-renew {renew.label}</Pill> : null}
           </div>
@@ -475,6 +478,7 @@ export function ProgramHistory({
   items,
   interest,
   batch,
+  takeControlTier,
   attribution,
   leadId,
   leadStage,
@@ -497,7 +501,9 @@ export function ProgramHistory({
   const [promotePending, startPromote] = useTransition();
   const [demotePendingId, setDemotePendingId] = useState<string | null>(null);
   const [demotePending, startDemote] = useTransition();
-  const showSummary = Boolean(interest?.trim() || batch?.trim() || attribution);
+  const showSummary = Boolean(
+    interest?.trim() || batch?.trim() || attribution || takeControlTierLabel(takeControlTier)
+  );
   const formLabel = attribution ? attributionFormLabel(attribution) : null;
 
   const handlePromote = (item: ProgramHistoryItem) => {
@@ -595,6 +601,12 @@ export function ProgramHistory({
             <div>
               <dt className="text-slate-500">Batch</dt>
               <dd className="font-semibold wrap-break-word text-slate-800">{label(batch)}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Plan</dt>
+              <dd className="font-semibold wrap-break-word text-slate-800">
+                {takeControlTierLabel(takeControlTier) ?? '—'}
+              </dd>
             </div>
             {attribution ? (
               <>

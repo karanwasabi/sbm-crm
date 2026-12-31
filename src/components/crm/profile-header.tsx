@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/toast';
 import { cohortCardHref } from '@/lib/cohort-display';
 import { cn } from '@/lib/cn';
 import { leadHasTag } from '@/lib/lead-tags';
+import { takeControlTierLabel } from '@/lib/take-control-tier';
 import type { ContactProfile } from '@/types/crm';
 
 type ProfileSendWhatsAppAction = {
@@ -236,6 +237,11 @@ export function ProfileHeader({
                   Marketing:{' '}
                   {MARKETING_CONTACT_STATUS_LABELS[contact.marketingContactStatus] ?? contact.marketingContactStatus}
                 </HeaderMetaPill>
+                {takeControlTierLabel(contact.takeControlTier) ? (
+                  <HeaderMetaPill title="Take Control plan">
+                    {takeControlTierLabel(contact.takeControlTier)}
+                  </HeaderMetaPill>
+                ) : null}
                 {contact.batch && contact.batch !== '—' ? (
                   <HeaderMetaPill
                     href={contact.cohortId ? cohortCardHref(contact.cohortId) : undefined}
